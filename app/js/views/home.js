@@ -16,6 +16,7 @@ import { openStories } from './story-viewer.js';
 import { groupByAuthor } from '../stories.js';
 import { load, STORIES_SEEN } from '../local.js';
 import { PROFILE_KEY, cleanProfile } from '../profile.js';
+import { startInstallBar } from '../install.js';
 
 const COLW = 100;    // every day column is 100px wide, so a wider screen simply shows more days
 const TOTAL = 553;   // 26 weeks back and the year ahead, drawn only a few columns at a time
@@ -361,9 +362,11 @@ export function render(root) {
   // The signed-in member's own room bookings (nobody else's) join their calendar.
   myBookings().then((list) => { if (alive && list.length) { bookings = list; buildBoard(); } });
   loadStories();
+  const stopInstallBar = startInstallBar(); // in a phone browser: the bar that offers to install the app
 
   return () => {
     alive = false;
+    stopInstallBar();
     closeStories?.();
     clearTimeout(timer);
     clearTimeout(greetTimer);

@@ -3,6 +3,12 @@ import { enableDragScroll } from './util.js';
 import { onSession, startSession, isOnStaffList } from './session.js';
 import { data } from './firebase.js';
 import { showLaunchPopup } from './popup.js';
+import { watchInstall, launchPopupSettled } from './install.js';
+
+watchInstall(); // before anything else: the browser may offer its install prompt at any moment
+
+// The install bar on Home waits to hear whether the pop-up opened: the pop-up goes first, the bar waits for the next visit.
+const launchPopup = () => showLaunchPopup(data).then((close) => { launchPopupSettled(!!close); return close; }, () => { launchPopupSettled(false); return null; });
 
 const outlet = document.getElementById('main');
 enableDragScroll(outlet, 'y');
@@ -34,9 +40,9 @@ startRouter({
     { path: '/profile/edit', name: 'profile-edit', tab: 'home', title: 'Edit profile', load: () => import('./views/profile-edit.js') },
     { path: '/daily', name: 'daily', tab: 'home', title: 'Verse of the day', load: () => import('./views/daily.js') },
   ],
-}).then(() => showLaunchPopup(data)); // the launch pop-up, once a day, after the first screen is drawn
+}).then(launchPopup); // the launch pop-up, once a day, after the first screen is drawn
 // An installed app kept open overnight gets its "first open of the day" when it comes back to the screen (shown once a day).
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !document.querySelector('.pu-layer')) showLaunchPopup(data); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !document.querySelector('.pu-layer')) launchPopup(); });
 
 // The fifth tab: "Contact us" for visitors and members, "Facilities Booking" for admins, staff and leaders.
 const fifth = document.getElementById('tab-fifth');

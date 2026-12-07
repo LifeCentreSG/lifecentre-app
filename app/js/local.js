@@ -36,6 +36,7 @@ export const WATCH_RESUME = 'watchResume'; // { id, t }: the video and second th
 export const WATCH_SOUND = 'watchSound'; // true when the member turned sound on
 export const POPUP_SEEN = 'popupSeen'; // { id, day }: the launch pop-up already shown on this phone today
 export const STORIES_SEEN = 'storiesSeen'; // { [author]: createdAt }: the newest story of each person watched on this phone
+export const INSTALL_DISMISSED = 'installDismissed'; // when (ms) the install bar's ✕ was tapped: it stays hidden for 14 days
 export const STORIES_COUNTED = 'storiesCounted'; // story ids this phone has counted a view for, so each counts once
 
 // The design's defaults: everything on except the daily verse.

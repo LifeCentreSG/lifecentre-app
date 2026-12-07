@@ -10,6 +10,7 @@ import { api, clearSession, onBookingSession } from '../booking-api.js';
 import { forgetMyBookings } from '../my-bookings.js';
 import { memberSignIn } from '../member-signin.js';
 import { timeAgo, clock } from '../stories.js';
+import { installOffer, openInstall, onInstallChange } from '../install.js';
 
 const ROLE = { admin: 'Admin', staff: 'Staff', leader: 'Leader' };
 
@@ -36,6 +37,13 @@ const TOOLS = {
 const NEXT = { booking: '#/booking' };
 
 export function render(root) {
+  let closeInstall = null;
+  // In a phone browser only: opens the browser's install prompt, or the steps for iPhone and iPad.
+  const installCard = () => (installOffer() ? h('section', { class: 'card acct-install', 'aria-labelledby': 'acct-app-h' },
+    h('h2', { id: 'acct-app-h', class: 'label' }, 'App'),
+    h('div', { class: 'acct-links' },
+      h('button', { type: 'button', class: 'acct-install-btn', onclick: async (e) => { const opener = e.currentTarget; closeInstall?.(); closeInstall = await openInstall(opener); } },
+        h('span', {}, 'Install the app'), ic('right', 18, 2.2)))) : null);
   const query = new URLSearchParams(location.hash.split('?')[1] ?? '');
   const next = NEXT[query.get('next')] ?? null;
   const ended = query.get('ended') === '1';
@@ -185,6 +193,7 @@ export function render(root) {
         h('div', { class: 'bk-head-top' }, h('a', { class: 'round-btn', href: '#/profile', 'aria-label': 'Back to profile' }, ic('back', 20, 2.2))),
         h('h1', { id: 'page-title', tabindex: '-1' }, 'Account')),
       member || staff ? signedInView() : signedOutView(),
+      installCard(),
       h('a', { class: 'bk-contact acct-contact', href: '#/contact' }, h('span', {}, 'Need help?'), h('b', {}, 'Contact us')));
   }
 
@@ -201,5 +210,8 @@ export function render(root) {
   });
   const stopMember = onBookingSession((m) => { member = m; draw(); });
 
-  return () => { alive = false; stopStaff(); stopMember(); };
+  // The row appears when the browser's prompt arrives and goes once the app is installed.
+  const stopInstall = onInstallChange(() => { if (!!host.querySelector('.acct-install') !== !!installOffer()) draw(); });
+
+  return () => { alive = false; closeInstall?.(); stopInstall(); stopStaff(); stopMember(); };
 }

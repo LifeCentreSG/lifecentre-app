@@ -4263,3 +4263,295 @@ describe('Profile', () => {
     await context.close();
   });
 });
+
+// The install prompt in phone browsers: Android's own prompt (faked), the steps for iPhone and iPad, and when it stays away.
+describe('Install prompt', () => {
+  const HOUR = 3600000;
+  const DAY = 24 * HOUR;
+  const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
+  const IPHONE_SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+  const IPHONE_CHROME = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/126.0.6478.153 Mobile/15E148 Safari/604.1';
+  const IPHONE_CHROME_OLD = 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/110.0.5481.83 Mobile/15E148 Safari/604.1';
+  const as = (ua) => (p) => p.setUserAgent(ua);
+  const both = (...steps) => async (p) => { for (const step of steps) await step(p); };
+  const preset = (key, value) => (p) => p.evaluateOnNewDocument((k, v) => { if (localStorage.getItem(k) === null) localStorage.setItem(k, JSON.stringify(v)); }, `lc:v1:${key}`, value);
+  // The browser's install prompt, faked: the page gets a beforeinstallprompt event whose prompt() answers with `outcome`.
+  const offerPrompt = (page, outcome = 'accepted') => page.evaluate((result) => {
+    const e = new Event('beforeinstallprompt', { cancelable: true });
+    window.__prompts = 0;
+    e.prompt = () => { window.__prompts += 1; return Promise.resolve({ outcome: result }); };
+    e.userChoice = Promise.resolve({ outcome: result });
+    window.dispatchEvent(e);
+    window.__prevented = e.defaultPrevented;
+  }, outcome);
+  const BAR_WAIT = 5500; // the bar comes about 3 seconds after Home: by now it is there, or it is not coming
+  const noBar = async (page, label) => { await new Promise((r) => setTimeout(r, BAR_WAIT)); assert.equal(await page.$('.ins-bar'), null, label); };
+  const bar = (page) => page.$eval('.ins-bar', (b) => ({
+    text: b.querySelector('.ins-text').textContent, button: b.querySelector('.ins-go').textContent, close: b.querySelector('.ins-x').getAttribute('aria-label'),
+    icon: b.querySelector('img').naturalWidth > 0, name: b.getAttribute('aria-label'),
+  }));
+  // Where the bar sits: clear of the tab bar and the stories row, inside the screen, with full-size buttons.
+  const layout = async (page) => { await new Promise((r) => setTimeout(r, 450)); return measure(page); }; // once the bar has finished sliding in
+  const measure = (page) => page.evaluate(() => {
+    const box = (sel) => { const r = document.querySelector(sel)?.getBoundingClientRect(); return r ? { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height } : null; };
+    const b = document.querySelector('.ins-bar');
+    return {
+      bar: box('.ins-bar'), tabbar: box('.tabbar'), stories: box('.st-strip'), width: innerWidth,
+      buttons: [...b.querySelectorAll('button')].map((x) => { const r = x.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); }),
+      beforeTabs: !!(b.compareDocumentPosition(document.querySelector('.tabbar')) & Node.DOCUMENT_POSITION_FOLLOWING),
+      afterMain: !!(b.compareDocumentPosition(document.querySelector('#main')) & Node.DOCUMENT_POSITION_PRECEDING),
+    };
+  });
+  const seedStory = () => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'stories', 'g1'), {
+    author: 'grace@lifecentre.sg', authorName: 'Grace Lim', type: 'text', text: 'Praying for you all today', colours: ['#FF6A3D', '#E5326B'], duration: 6, parts: [{ start: 0, end: 6 }], views: 0,
+    createdAt: Timestamp.fromMillis(Date.now() - HOUR), expiresAt: Timestamp.fromMillis(Date.now() + 23 * HOUR), updatedBy: 'grace@lifecentre.sg',
+  }));
+
+  it('Android: the bar appears about 3 seconds after Home, above the tab bar, and Install opens the browser\'s own prompt', async () => {
+    await seedStory();
+    const { page, errors, context } = await open('#/', { setup: as(ANDROID) });
+    const started = Date.now();
+    await offerPrompt(page);
+    assert.equal(await page.evaluate(() => window.__prevented), true, 'the browser\'s own small banner is replaced');
+    assert.equal(await page.$('.ins-bar'), null, 'not straight away');
+    await page.waitForSelector('.ins-bar', { timeout: 10000 });
+    assert.ok(Date.now() - started >= 2000, 'it waits about 3 seconds');
+    assert.deepEqual(await bar(page), { text: 'Get the Life Centre app', button: 'Install', close: 'Not now: hide this for 14 days', icon: true, name: 'Install the app' });
+    await page.waitForSelector('.st-ring');
+    const at = await layout(page);
+    assert.ok(at.bar.bottom <= at.tabbar.top - 4, 'above the tab bar, not over it');
+    assert.ok(at.bar.top >= at.stories.bottom + 100, 'well clear of the stories row');
+    assert.ok(at.bar.left >= 0 && at.bar.right <= at.width && at.bar.height <= 64, 'a slim bar inside the screen');
+    assert.ok(at.buttons.every((size) => size >= 44), `full-size buttons: ${at.buttons}`);
+    assert.deepEqual([at.afterMain, at.beforeTabs], [true, true], 'the keyboard reaches it after the page and before the tabs');
+    await new Promise((r) => setTimeout(r, 400)); // the bar has finished sliding in
+    await shot(page, 'install-android-bar');
+    await checkAccessibility(page, 'Home with the Android install bar');
+    // with the keyboard: Enter on Install opens the prompt; once installed, the bar goes
+    await page.focus('.ins-go');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => window.__prompts === 1);
+    await page.waitForFunction(() => !document.querySelector('.ins-bar'));
+    assert.equal(await page.evaluate(() => localStorage.getItem('lc:v1:installDismissed')), null, 'installing is not a dismissal');
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  it('Android: the bar goes when the app is installed from the browser\'s menu, and "no" to the prompt hides it for 14 days', async () => {
+    const first = await open('#/', { setup: as(ANDROID) });
+    await offerPrompt(first.page);
+    await first.page.waitForSelector('.ins-bar', { timeout: 10000 });
+    await first.page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
+    await first.page.waitForFunction(() => !document.querySelector('.ins-bar'));
+    await goto(first.page, '/account');
+    assert.equal(await first.page.$('.acct-install'), null, 'no Install row either');
+    await first.context.close();
+
+    const second = await open('#/', { setup: as(ANDROID) });
+    await offerPrompt(second.page, 'dismissed');
+    await second.page.waitForSelector('.ins-bar', { timeout: 10000 });
+    await second.page.click('.ins-go');
+    await second.page.waitForFunction(() => !document.querySelector('.ins-bar'));
+    assert.ok(Math.abs(Number(await second.page.evaluate(() => localStorage.getItem('lc:v1:installDismissed'))) - Date.now()) < 60000);
+    await second.context.close();
+
+    // no prompt from the browser: nothing for a bar to open, so no bar
+    const third = await open('#/', { setup: as(ANDROID) });
+    await noBar(third.page, 'an Android browser that offers no prompt');
+    await third.context.close();
+  });
+
+  it('Android: the bar belongs to Home, and fits the small phone', async () => {
+    const { page, context } = await open('#/', { width: 375, height: 667, setup: as(ANDROID) });
+    await offerPrompt(page);
+    await page.waitForSelector('.ins-bar', { timeout: 10000 });
+    const at = await layout(page);
+    assert.ok(at.bar.bottom <= at.tabbar.top - 4 && at.bar.left >= 0 && at.bar.right <= at.width);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'nothing sticks out sideways');
+    await new Promise((r) => setTimeout(r, 400));
+    await checkAccessibility(page, 'Home with the install bar (375x667)');
+    await goto(page, '/events');
+    assert.equal(await page.$('.ins-bar'), null, 'gone on other screens');
+    await goto(page, '/');
+    await page.waitForSelector('.ins-bar', { timeout: 10000 }); // and back again on Home
+    await context.close();
+  });
+
+  it('iPhone Safari: "How to install" opens a sheet with the Share and Add to Home Screen steps, usable with the keyboard', async () => {
+    const { page, errors, context } = await open('#/', { setup: as(IPHONE_SAFARI) });
+    await page.waitForSelector('.ins-bar', { timeout: 10000 });
+    assert.deepEqual(await bar(page), { text: 'Get the Life Centre app', button: 'How to install', close: 'Not now: hide this for 14 days', icon: true, name: 'Install the app' });
+    const at = await layout(page);
+    assert.ok(at.bar.bottom <= at.tabbar.top - 4 && at.buttons.every((size) => size >= 44));
+    await new Promise((r) => setTimeout(r, 400));
+    await shot(page, 'install-iphone-bar');
+    await checkAccessibility(page, 'Home with the iPhone install bar');
+    await page.focus('.ins-go');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.ins-sheet [role=dialog]');
+    const sheet = await page.$eval('.ins-sheet [role=dialog]', (d) => ({
+      modal: d.getAttribute('aria-modal'), title: document.getElementById(d.getAttribute('aria-labelledby')).textContent,
+      steps: [...d.querySelectorAll('.ins-steps li')].map((li) => li.querySelector('b').textContent),
+      icons: [...d.querySelectorAll('.ins-steps li')].map((li) => !!li.querySelector('.ins-step-ic.ios svg')),
+      focused: document.activeElement?.getAttribute('aria-label'),
+    }));
+    assert.deepEqual(sheet, { modal: 'true', title: 'Install the Life Centre app', steps: ['1. Tap the Share button', '2. Tap “Add to Home Screen”, then Add'], icons: [true, true], focused: 'Close' });
+    assert.match(await text(page, '.ins-steps'), /Safari’s toolbar/);
+    await shot(page, 'install-iphone-sheet');
+    await checkAccessibility(page, 'The iPhone install sheet');
+    // Tab stays inside the sheet, in both directions
+    const focused = () => page.evaluate(() => document.activeElement?.textContent.trim() || document.activeElement?.getAttribute('aria-label'));
+    await page.keyboard.press('Tab');
+    assert.equal(await focused(), 'Done');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Close');
+    await page.keyboard.down('Shift'); await page.keyboard.press('Tab'); await page.keyboard.up('Shift');
+    assert.equal(await focused(), 'Done');
+    // Escape closes it and the keyboard is back on the button that opened it
+    await page.keyboard.press('Escape');
+    assert.equal(await page.$('.ins-sheet'), null);
+    assert.equal(await page.evaluate(() => document.activeElement?.className), 'btn primary ins-go');
+    assert.ok(await page.$('.ins-bar'), 'the bar stays until it is dismissed');
+    // Done and the backdrop close it too
+    await page.click('.ins-go');
+    await page.click('.ins-sheet .sheet-done');
+    assert.equal(await page.$('.ins-sheet'), null);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  it('iPhone Chrome: the same steps on iOS 16.4 and later; before that, the sheet says to open the app in Safari', async () => {
+    const { page, context } = await open('#/', { setup: as(IPHONE_CHROME) });
+    await page.waitForSelector('.ins-bar', { timeout: 10000 });
+    assert.equal(await text(page, '.ins-go'), 'How to install');
+    await page.click('.ins-go');
+    await page.waitForSelector('.ins-sheet [role=dialog]');
+    assert.deepEqual(await page.$$eval('.ins-steps li b', (list) => list.map((b) => b.textContent)), ['1. Tap the Share button', '2. Tap “Add to Home Screen”, then Add']);
+    assert.match(await text(page, '.ins-steps'), /address bar/);
+    await shot(page, 'install-iphone-chrome-sheet');
+    await checkAccessibility(page, 'The iPhone Chrome install sheet');
+    await context.close();
+
+    const old = await open('#/', { setup: as(IPHONE_CHROME_OLD) });
+    await old.page.waitForSelector('.ins-bar', { timeout: 10000 });
+    await old.page.click('.ins-go');
+    await old.page.waitForSelector('.ins-sheet [role=dialog]');
+    assert.equal(await old.page.$('.ins-steps'), null);
+    assert.match(await text(old.page, '.ins-safari'), /Open app\.lifecentre\.sg in Safari instead/);
+    await old.page.click('.ins-copy');
+    await waitText(old.page, 'Copied', '.ins-copy');
+    assert.equal(await old.page.evaluate(() => navigator.clipboard.readText()), 'https://app.lifecentre.sg/');
+    await shot(old.page, 'install-iphone-open-safari');
+    await checkAccessibility(old.page, 'The "open in Safari" sheet');
+    await old.context.close();
+  });
+
+  it('already installed, or on a computer: no bar and no Install row', async () => {
+    const standalone = (p) => p.evaluateOnNewDocument(() => {
+      const real = window.matchMedia.bind(window);
+      window.matchMedia = (q) => (q === '(display-mode: standalone)' ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : real(q));
+    });
+    const onIphoneHome = (p) => p.evaluateOnNewDocument(() => Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true, configurable: true }));
+    const cases = [
+      ['the installed app on Android', both(as(ANDROID), standalone)],
+      ['the installed app on iPhone', both(as(IPHONE_SAFARI), onIphoneHome)],
+      ['a computer', async () => {}],
+    ];
+    for (const [label, setup] of cases) {
+      const { page, errors, context } = await open('#/', { setup });
+      await offerPrompt(page);
+      await noBar(page, label);
+      await goto(page, '/account');
+      await page.waitForSelector('#bk-email');
+      assert.equal(await page.$('.acct-install'), null, `${label}: no Install row`);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  });
+
+  it('the ✕ hides the bar for 14 days, remembered on the phone', async () => {
+    const { page, context } = await open('#/', { setup: as(IPHONE_SAFARI) });
+    await page.waitForSelector('.ins-bar', { timeout: 10000 });
+    await page.focus('.ins-x');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.$('.ins-bar'), null);
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'page-title', 'the keyboard goes back to the page');
+    const saved = Number(JSON.parse(await page.evaluate(() => localStorage.getItem('lc:v1:installDismissed'))));
+    assert.ok(Math.abs(saved - Date.now()) < 60000);
+    await page.reload();
+    await page.waitForSelector('#page-title');
+    await noBar(page, 'not on the next visit');
+    await goto(page, '/account');
+    assert.ok(await page.waitForSelector('.acct-install-btn'), 'the row in Account is still there');
+    await context.close();
+
+    const day13 = await open('#/', { setup: both(as(IPHONE_SAFARI), preset('installDismissed', Date.now() - 13 * DAY)) });
+    await noBar(day13.page, '13 days after the ✕');
+    await day13.context.close();
+
+    const day15 = await open('#/', { setup: both(as(IPHONE_SAFARI), preset('installDismissed', Date.now() - 15 * DAY)) });
+    await day15.page.waitForSelector('.ins-bar', { timeout: 10000 });
+    await day15.context.close();
+  });
+
+  it('the launch pop-up goes first: the bar waits until the next visit', async () => {
+    const T = Timestamp.fromMillis;
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'popups', 'p1'), { title: 'Christmas service', image: 'https://media.test/popups/1.jpg', start: T(Date.now() - HOUR), end: T(Date.now() + 72 * HOUR), status: 'live', requestedBy: ADMIN, approvedBy: ADMIN, updatedBy: ADMIN, createdAt: T(Date.now() - 2 * HOUR), updatedAt: T(Date.now() - HOUR) });
+      await setDoc(doc(db, 'config', 'app'), { popupsOn: true, livePopupId: 'p1', updatedBy: ADMIN });
+    });
+    const picture = readFileSync(new URL('../icons/favicon-32.png', import.meta.url));
+    const fakePicture = async (p) => {
+      await p.setRequestInterception(true);
+      p.on('request', (req) => (req.url().startsWith('https://media.test/') ? req.respond({ status: 200, contentType: 'image/png', body: picture }) : req.continue()));
+    };
+    const { page, errors, context } = await open('#/', { setup: both(as(IPHONE_SAFARI), fakePicture) });
+    await page.waitForSelector('.pu-card');
+    await noBar(page, 'never while the pop-up is up');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.$('.pu-card'), null);
+    await noBar(page, 'nor after it is closed: the bar waits for the next visit');
+    await page.reload(); // the next visit: the pop-up has been shown today, so now it is the bar's turn
+    await page.waitForSelector('#page-title');
+    await page.waitForSelector('.ins-bar', { timeout: 10000 });
+    assert.equal(await page.$('.pu-card'), null);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  it('Account has an "Install the app" row, in a phone browser only, that opens the same prompt or sheet', async () => {
+    const iphone = await open('#/account', { setup: as(IPHONE_SAFARI) });
+    await iphone.page.waitForSelector('.acct-install-btn');
+    assert.equal(await text(iphone.page, '.acct-install-btn'), 'Install the app');
+    assert.equal(await iphone.page.$('.ins-bar'), null, 'the bar is for Home');
+    await iphone.page.$eval('.acct-install', (c) => c.scrollIntoView({ block: 'center' }));
+    await shot(iphone.page, 'install-account-row');
+    await checkAccessibility(iphone.page, 'Account with the Install row');
+    await iphone.page.focus('.acct-install-btn');
+    await iphone.page.keyboard.press('Enter');
+    await iphone.page.waitForSelector('.ins-sheet [role=dialog]');
+    assert.equal((await iphone.page.$$('.ins-steps li')).length, 2);
+    await checkAccessibility(iphone.page, 'Account: the install sheet');
+    await iphone.page.keyboard.press('Escape');
+    assert.equal(await iphone.page.evaluate(() => document.activeElement?.className), 'acct-install-btn');
+    assert.deepEqual(iphone.errors, []);
+    await iphone.context.close();
+
+    // Android: before the browser offers its prompt the row explains the browser's menu; once it has, the row opens the prompt
+    const android = await open('#/account', { setup: as(ANDROID) });
+    await android.page.waitForSelector('.acct-install-btn');
+    await android.page.click('.acct-install-btn');
+    await android.page.waitForSelector('.ins-sheet [role=dialog]');
+    assert.match(await text(android.page, '.ins-steps'), /browser’s menu.*Add to Home screen/s);
+    await checkAccessibility(android.page, 'Account: the Android menu steps');
+    await android.page.click('.ins-sheet .sheet-x');
+    await offerPrompt(android.page);
+    await android.page.click('.acct-install-btn');
+    await android.page.waitForFunction(() => window.__prompts === 1);
+    await android.page.waitForFunction(() => !document.querySelector('.acct-install'), {}, 'the row goes once the app is installed');
+    assert.equal(await android.page.$('.ins-sheet'), null);
+    assert.deepEqual(android.errors, []);
+    await android.context.close();
+  });
+});

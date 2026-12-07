@@ -959,3 +959,30 @@ body[data-route='profile'] .screen, body[data-route='profile-edit'] .screen { pa
 .crop-frame.circle .crop-mask { border-radius: 50%; box-shadow: 0 0 0 999px rgba(11, 15, 26, 0.6), inset 0 0 0 2px rgba(255, 255, 255, 0.9); }
 .crop-bottom { display: flex; align-items: center; gap: 12px; padding: 12px 28px max(24px, env(safe-area-inset-bottom)); }
 .crop-zoom { flex: 1; accent-color: #fff; min-height: 44px; }
+
+/* ---- Install prompt (phone browsers only): a slim bar above the tab bar on Home, and the sheet of steps ---- */
+.ins-bar {
+  position: absolute; left: 16px; right: 16px; bottom: calc(max(20px, env(safe-area-inset-bottom)) + 78px); z-index: 39; min-height: 56px; padding: 6px 4px 6px 10px;
+  display: flex; align-items: center; gap: 10px; border-radius: 28px; background: rgba(255, 255, 255, 0.96); border: 1px solid #fff; box-shadow: 0 10px 28px rgba(40, 60, 90, 0.18);
+  animation: ins-in 0.3s ease;
+}
+@keyframes ins-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.ins-icon { width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0; }
+.ins-text { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; line-height: 1.25; color: var(--ink); }
+.ins-bar .ins-go { flex-shrink: 0; padding: 0 14px; font-size: 13px; white-space: nowrap; }
+.ins-x { width: 44px; height: 44px; padding: 0; flex-shrink: 0; border: 0; border-radius: 50%; background: none; color: #3A4558; display: flex; align-items: center; justify-content: center; }
+/* Room to scroll the end of Home clear of the bar. */
+body.has-install-bar[data-route='home'] .screen { padding-bottom: 206px; }
+.ins-sheet .sheet { max-height: 92%; overflow-y: auto; gap: 14px; }
+.ins-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ins-steps li { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 18px; background: rgba(11, 18, 32, 0.04); }
+.ins-step-ic { width: 48px; height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(11, 18, 32, 0.14); }
+.ins-step-ic.ios { color: #0A6CE0; } /* the blue iOS draws its own buttons in */
+.ins-step-text { display: flex; flex-direction: column; gap: 2px; }
+.ins-step-text b { font-size: 15px; font-weight: 700; }
+.ins-step-text small, .ins-safari p { font-size: 13px; line-height: 1.4; color: #3A4558; }
+.ins-safari { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.ins-safari p { font-size: 15px; }
+.ins-safari b { color: var(--ink); }
+.ins-copy { display: inline-flex; align-items: center; gap: 8px; }
+.acct-links button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; font-size: 15px; font-weight: 700; color: var(--ink); text-align: left; }
