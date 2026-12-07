@@ -1341,7 +1341,8 @@ describe('Day plan', () => {
     await page.waitForFunction((d) => location.hash !== `#/day/${d}`, {}, TODAY);
     assert.equal(await page.evaluate(() => location.hash), `#/day/${addDays(TODAY, 7)}`);
     assert.ok((await text(page, '.dp-label')).length > 0);
-    await page.click('.dp-day:nth-child(1)');
+    // Clicked inside the page in one step: the week is drawn again when its events arrive, and a click aimed from here can land on a day that was just replaced.
+    await page.$eval('.dp-day:nth-child(1)', (day) => day.click());
     assert.match(await page.evaluate(() => location.hash), /^#\/day\/\d{4}-\d{2}-\d{2}$/);
     assert.ok(month.length > 0);
     await context.close();

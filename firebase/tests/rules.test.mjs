@@ -337,7 +337,7 @@ describe('launch pop-ups', () => {
       await setDoc(doc(ctx.firestore(), 'popups', 'ownlive'), popup(APPROVER, { status: 'live', approvedBy: ADMIN }));
       await setDoc(doc(ctx.firestore(), 'popups', 'owndeclined'), popup(APPROVER, { status: 'declined', approvedBy: ADMIN, note: 'No' }));
       await setDoc(doc(ctx.firestore(), 'popups', 'adraft'), popup(ADMIN, { status: 'draft' }));
-      await setDoc(doc(ctx.firestore(), 'popups', 'soon'), popup(ADMIN, { status: 'approved', approvedBy: ADMIN, start: T('2026-11-20T00:00:00Z'), end: T('2026-11-25T00:00:00Z') }));
+      await setDoc(doc(ctx.firestore(), 'popups', 'soon'), popup(ADMIN, { status: 'approved', approvedBy: ADMIN, start: Timestamp.fromMillis(Date.now() + 10 * 86400000), end: Timestamp.fromMillis(Date.now() + 15 * 86400000) }));
     });
     await assertSucceeds(patch(db, 'ownlive', { status: 'ended', updatedBy: APPROVER }));
     await assertFails(patch(db, 'owndeclined', { status: 'live', approvedBy: APPROVER, updatedBy: APPROVER }));
