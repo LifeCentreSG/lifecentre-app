@@ -65,5 +65,6 @@ phones on the same stop make one LTA call between them. LTA allows 10 million ca
 
 ## Terms that apply
 
-LTA's data is used under the Singapore Open Data Licence. The app shows "Source: LTA DataMall" with a link to the licence,
-and uses no LTA logo or artwork.
+LTA's data is used under the Singapore Open Data Licence. The app shows "Source: LTA DataMall, under the Singapore Open Data Licence" in plain words, with no link, because LTA's key email says products must not hyperlink to DataMall. It uses no LTA logo or artwork.
+
+LTA disables a key after 90 days without use. The Worker refreshes the stop list from LTA every week, which keeps the key in use.

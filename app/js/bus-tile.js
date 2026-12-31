@@ -3,7 +3,7 @@
 import { h, enableDragScroll } from './util.js';
 import { ic } from './ui.js';
 import { load, save } from './local.js';
-import { BUS_ON, CHURCH, CHURCH_STOPS, REFRESH_MS, LICENCE_URL, LOADS, busReady, loadStops, loadArrivals, savedStops, saveStops, nearest, searchStops, distanceText, minutesText, minutesWords } from './bus.js';
+import { BUS_ON, CHURCH, CHURCH_STOPS, REFRESH_MS, LOADS, busReady, loadStops, loadArrivals, savedStops, saveStops, nearest, searchStops, distanceText, minutesText, minutesWords } from './bus.js';
 
 const MESSAGES = { none: 'No buses running now.', down: 'Bus times are not available right now.', offline: 'You’re offline.' };
 const NEAR_COUNT = 8;
@@ -23,7 +23,7 @@ export function createBusSection() {
     h('div', { class: 'glass bus' },
       h('div', { class: 'bus-head' }, h('h3', {}, 'Bus arrivals'), find),
       list,
-      h('p', { class: 'bus-source' }, 'Source: LTA DataMall. ', h('a', { href: LICENCE_URL, target: '_blank', rel: 'noopener' }, 'Singapore Open Data Licence'))));
+      h('p', { class: 'bus-source' }, 'Source: LTA DataMall, under the Singapore Open Data Licence.')));
 
   const isSaved = (code) => !!saved?.some((s) => s.code === code);
 

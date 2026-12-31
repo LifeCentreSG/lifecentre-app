@@ -1131,7 +1131,6 @@ body.has-install-bar[data-route='home'] .screen { padding-bottom: 206px; }
 .bus-msg { padding: 10px 6px 2px; font-size: 14px; font-weight: 600; color: #3A4558; list-style: none; }
 .bus-stops > .bus-msg { padding: 8px 6px; }
 .bus-source { padding: 2px 6px 0; font-size: 12px; color: #3A4558; }
-.bus-source a { color: inherit; text-decoration: underline; }
 .bus-sheet .sheet { max-height: 90%; overflow: hidden; }
 .bus-q { min-height: 50px; border-radius: 16px; font-size: 16px; }
 .bus-locate { align-self: flex-start; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--field-edge); border-radius: 22px; background: #fff; font-size: 14px; font-weight: 700; color: var(--ink); }
@@ -1142,7 +1141,5 @@ body.has-install-bar[data-route='home'] .screen { padding-bottom: 206px; }
 .bus-found { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .bus-found .bus-row { border-radius: 18px; background: rgba(11, 18, 32, 0.04); }
 @media (max-width: 359px) { .bus { padding: 14px 10px 12px; } .bus-open { padding-left: 10px; } .bus-time { font-size: 13px; gap: 4px; } .bus-no { min-width: 46px; } .bus-find { padding: 0 12px; } }
-.bus-source { display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; }
-.bus-source a { display: inline-flex; align-items: center; min-height: 44px; }
 .bus-sheet .sheet-x { width: 44px; height: 44px; }
 .bus-open[aria-expanded='true'] .bus-chev { transform: rotate(180deg); }

@@ -4710,8 +4710,8 @@ describe('Home: Around you, bus arrivals', () => {
     assert.equal(await text(page, '.around > h2'), 'Around you');
     assert.equal(await text(page, '.bus-head h3'), 'Bus arrivals');
     assert.deepEqual(await stopNames(page), ['Blk 101', 'Opp Blk 101', 'Blk 743'], 'worked out from the list, nearest first');
-    assert.match(await text(page, '.bus-source'), /Source: LTA DataMall/);
-    assert.match(await page.$eval('.bus-source a', (a) => a.href), /^https:\/\/datamall\.lta\.gov\.sg\/.*Licence/);
+    assert.equal(await text(page, '.bus-source'), 'Source: LTA DataMall, under the Singapore Open Data Licence.');
+    assert.equal(await page.$('.around a[href*="lta.gov.sg"], .bus-sheet a'), null, 'LTA does not permit linking the app to DataMall');
     assert.equal(await page.$('.around img'), null, 'no logo or artwork');
     assert.ok(!bus.asked.some((u) => u.startsWith('/arrivals')), 'no times are asked for until a stop is opened');
     await checkAccessibility(page, 'Home with bus arrivals');

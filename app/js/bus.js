@@ -13,7 +13,6 @@ export const CHURCH_STOPS = 3;
 export const REFRESH_MS = 30000;
 export const BUS_SAVED = 'busStops'; // the stops this person saved: [{ code, name, road }]. Not set at all until they save or remove one.
 export const BUS_ON = 'busOn';       // true once this phone has seen the bus section switched on
-export const LICENCE_URL = 'https://datamall.lta.gov.sg/content/datamall/en/SingaporeOpenDataLicence.html';
 
 // ---- Distances ----
 
