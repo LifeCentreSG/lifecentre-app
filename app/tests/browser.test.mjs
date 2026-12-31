@@ -4556,3 +4556,67 @@ describe('Install prompt', () => {
     await android.context.close();
   });
 });
+
+describe('Home: the Pinboard', () => {
+  const PICTURE = new URL('../icons/icon-192.png', import.meta.url);
+  const tiles = (page) => page.$$eval('.pb-tile', (els) => els.map((el) => `${el.className.replace('pb-tile pb-', '')}: ${el.querySelector('.pb-text, .pb-caption')?.textContent ?? ''}`));
+  const gone = (page) => page.waitForFunction(() => !document.querySelector('.pb-sheet, .pb-view'));
+  // Pin -> the kind -> fill -> Save.
+  async function pin(page, kind, fill) {
+    await page.click('.pb-add');
+    await page.evaluate((label) => [...document.querySelectorAll('#pin-kinds button')].find((b) => b.textContent.trim() === label).click(), kind);
+    await page.waitForSelector('.pb-sheet .sheet');
+    await fill();
+    await page.click('.pb-sheet .sheet-done');
+    await gone(page);
+  }
+
+  it('pins a verse, a note and a picture; they are still there after a reload; one is changed and one deleted', async () => {
+    const { page, errors, context } = await open('#/');
+    await page.waitForSelector('.pinboard');
+    assert.match(await page.$eval('.pb-none', (el) => el.textContent), /Nothing pinned yet/);
+
+    await pin(page, 'Verse', async () => { await page.type('[name="pin-text"]', 'Be still, and know that I am God.'); await page.type('[name="pin-ref"]', 'Psalm 46:10'); });
+    await pin(page, 'Note', () => page.type('[name="pin-text"]', 'Call Auntie Mei on Tuesday'));
+    await pin(page, 'Picture', async () => {
+      await (await page.$('[name="pin-img"]')).uploadFile(decodeURIComponent(PICTURE.pathname.replace(/^\/([A-Za-z]:)/, '$1')));
+      await page.waitForSelector('.pb-preview:not([hidden])');
+      await page.type('[name="pin-caption"]', 'Sunday lunch');
+    });
+    assert.deepEqual(await tiles(page), ['photo: Sunday lunch', 'note: Call Auntie Mei on Tuesday', 'verse: “Be still, and know that I am God.”'], 'newest first');
+    assert.equal(await page.$eval('.pb-verse .pb-ref', (el) => el.textContent), 'Psalm 46:10');
+
+    await page.reload();
+    await page.waitForSelector('.pb-tile');
+    await page.waitForFunction(() => document.querySelectorAll('.pb-tile').length === 3);
+    assert.deepEqual(await tiles(page), ['photo: Sunday lunch', 'note: Call Auntie Mei on Tuesday', 'verse: “Be still, and know that I am God.”'], 'kept on this phone');
+    await page.waitForFunction(() => { const img = document.querySelector('.pb-photo img'); return img.complete && img.naturalWidth > 0; }, {}, 'the picture itself is kept');
+    assert.match(await page.$eval('.pb-photo img', (img) => img.src), /^data:image\/jpeg;base64,/);
+
+    // Change the note.
+    await page.click('.pb-note');
+    await page.waitForSelector('.pb-sheet [name="pin-text"]');
+    assert.equal(await page.$eval('.pb-sheet [name="pin-text"]', (el) => el.value), 'Call Auntie Mei on Tuesday');
+    await page.click('.pb-sheet [name="pin-text"]', { clickCount: 3 });
+    await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control');
+    await page.type('.pb-sheet [name="pin-text"]', 'Call Auntie Mei on Friday');
+    await page.click('.pb-sheet .sheet-done');
+    await gone(page);
+    assert.deepEqual(await tiles(page), ['photo: Sunday lunch', 'note: Call Auntie Mei on Friday', 'verse: “Be still, and know that I am God.”'], 'changed in place');
+
+    // Delete the picture: it opens full screen, and Delete asks once more.
+    await page.click('.pb-photo');
+    await page.waitForSelector('.pb-view');
+    await page.click('.pb-view .sheet-delete');
+    await page.waitForSelector('.pb-view .sheet-confirm:not([hidden])');
+    await page.click('.pb-view .sheet-confirm .danger');
+    await gone(page);
+    assert.deepEqual(await tiles(page), ['note: Call Auntie Mei on Friday', 'verse: “Be still, and know that I am God.”']);
+
+    await page.reload();
+    await page.waitForFunction(() => document.querySelectorAll('.pb-tile').length === 2);
+    assert.deepEqual(await tiles(page), ['note: Call Auntie Mei on Friday', 'verse: “Be still, and know that I am God.”'], 'the change and the delete are kept too');
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+});
