@@ -1,7 +1,7 @@
 // Newcomer registration: the choices, the checks and the usher's name kept on this phone.
 // The same checks run again in the Apps Script project, which is the one that decides.
 
-export const SERVICES = ['English', 'Thai', 'Other'];
+export const SERVICES = ['English', 'Thai', 'Telugu', 'Malayalam', 'Myanmar', 'Other'];
 export const HEARD = ['Friend or family', 'Social media', 'Walked in', 'Online search', 'Other'];
 export const CONSENT = 'I agree to Life Centre contacting me and keeping these details for church follow-up.';
 export const LIMITS = { name: 100, mobile: 20, email: 254, notes: 1000, usher: 100 };

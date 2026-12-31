@@ -994,6 +994,7 @@ body.has-install-bar[data-route='home'] .screen { padding-bottom: 206px; }
 .nc-set { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .nc-set legend { padding: 0; margin-bottom: 6px; }
 .nc-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 359px) { .nc-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); } } /* the smallest phones: two across, so the longest name fits */
 .nc-choice { position: relative; display: block; }
 /* The radio and the tick box let the press through to their label, which picks them: a mouse press that turns into a drag scrolls the screen (see enableDragScroll). */
 .nc-form .nc-choice input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; opacity: 0; pointer-events: none; }
@@ -1009,3 +1010,6 @@ body.has-install-bar[data-route='home'] .screen { padding-bottom: 206px; }
 .nc-done-title { font-size: 22px; font-weight: 700; }
 .nc-done-name { font-size: 16px; overflow-wrap: anywhere; }
 .nc-again { align-self: stretch; }
+/* ---- Home: "New to Life Centre?" under the calendar, which opens the newcomer form ---- */
+.home-new { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; padding: 0 14px 0 22px; border-radius: 26px; font-size: 18px; font-weight: 700; color: var(--ink); }
+.home-new-go { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--ink); color: #fff; }
