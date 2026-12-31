@@ -995,12 +995,14 @@ body.has-install-bar[data-route='home'] .screen { padding-bottom: 206px; }
 .nc-set legend { padding: 0; margin-bottom: 6px; }
 .nc-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .nc-choice { position: relative; display: block; }
-.nc-form .nc-choice input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+/* The radio and the tick box let the press through to their label, which picks them: a mouse press that turns into a drag scrolls the screen (see enableDragScroll). */
+.nc-form .nc-choice input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; opacity: 0; pointer-events: none; }
+.nc-choice { cursor: pointer; }
 .nc-choice span { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 8px; border-radius: 16px; border: 1px solid var(--field-edge); background: #fff; font-size: 16px; font-weight: 600; }
 .nc-choice input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
 .nc-choice input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
 .nc-consent { display: flex; align-items: flex-start; gap: 12px; min-height: 52px; padding: 6px 0; font-weight: 600; line-height: 1.4; cursor: pointer; }
-.nc-form .nc-consent input { flex-shrink: 0; width: 28px; height: 28px; min-height: 0; margin: 0; padding: 0; accent-color: var(--ink); }
+.nc-form .nc-consent input { flex-shrink: 0; width: 28px; height: 28px; min-height: 0; margin: 0; padding: 0; accent-color: var(--ink); pointer-events: none; }
 .nc-error { font-size: 13px; font-weight: 700; color: #8F1D14; }
 .nc-form [aria-invalid='true'], .nc-choice input[aria-invalid='true'] + span { border-color: #8F1D14; border-width: 2px; }
 .nc-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
