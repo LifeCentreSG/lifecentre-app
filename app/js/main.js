@@ -8,7 +8,8 @@ import { watchInstall, launchPopupSettled } from './install.js';
 watchInstall(); // before anything else: the browser may offer its install prompt at any moment
 
 // The install bar on Home waits to hear whether the pop-up opened: the pop-up goes first, the bar waits for the next visit.
-const launchPopup = () => showLaunchPopup(data).then((close) => { launchPopupSettled(!!close); return close; }, () => { launchPopupSettled(false); return null; });
+// Visitors saying hello from the QR code are not interrupted.
+const launchPopup = () => (document.body.dataset.route === 'newcomers' ? Promise.resolve(null) : showLaunchPopup(data)).then((close) => { launchPopupSettled(!!close); return close; }, () => { launchPopupSettled(false); return null; });
 
 const outlet = document.getElementById('main');
 enableDragScroll(outlet, 'y');
@@ -32,7 +33,7 @@ startRouter({
     { path: '/announcements', redirect: '/notifications' }, // church notices live in Notifications now
     { path: '/giving', name: 'giving', title: 'Giving', load: () => import('./views/giving.js') },
     { path: '/watch', name: 'watch', title: 'Watch', load: () => import('./views/watch.js') },
-    { path: '/newcomers', name: 'newcomers', title: 'Newcomers', load: () => import('./views/newcomers.js') }, // opened from a link, not from the tab bar
+    { path: '/newcomers', name: 'newcomers', title: 'Welcome', load: () => import('./views/newcomers.js') }, // opened from a link, not from the tab bar
     { path: '/contact', name: 'contact', title: 'Contact us', load: () => import('./views/contact.js') },
     { path: '/booking', name: 'booking', title: 'Book a space', load: () => import('./views/booking.js') },
     { path: '/staff', name: 'staff', title: 'Staff', load: () => import('./views/staff.js') },

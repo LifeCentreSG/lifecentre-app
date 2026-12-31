@@ -1,129 +1,147 @@
-// Newcomers: ushers register first-time visitors on their own phones, one after another. Nobody signs in.
-// Each one is sent to the church's Apps Script project, which adds a row to the "Life Centre Newcomers" sheet.
-// Opened from a link (https://app.lifecentre.sg/newcomers), not from the tab bar.
-// The "New to Life Centre?" banner on Home opens it too (#/newcomers?from=home), for newcomers filling it in themselves:
-// there is no usher's name box then, the sheet's Usher column says "Walked in", and the question about how they heard
-// of the church is put to them directly.
-import { h, fill, dateKey } from '../util.js';
+// "Say hello": the short welcome form visitors fill in themselves, from the poster's QR code (app.lifecentre.sg/newcomers)
+// or the "New to Life Centre?" banner on Home. Nobody signs in. English or Thai.
+// Ushers registering other people keep their own form at app.lifecentre.sg/newcomers?usher (js/views/newcomers-usher.js).
+// Both are sent to the church's Apps Script project, which adds a row to the "Life Centre Newcomers" sheet.
+import { h, fill, icon, dateKey } from '../util.js';
 import { ic } from '../ui.js';
 import { api } from '../booking-api.js';
-import { SERVICES, HEARD, CONSENT, LIMITS, NO_USHER, checkNewcomer, savedUsher, saveUsher } from '../newcomers.js';
+import { TEXT, VISITS, FOLLOW_UPS, NO_FOLLOW_UP, HELLO_LIMITS, NEXT_STEP, checkHello } from '../newcomers-hello.js';
 
-const ORDER = ['name', 'mobile', 'email', 'service', 'firstVisit', 'heard', 'notes', 'consent', 'usher'];
+const lock = () => icon('<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>');
+const forUshers = () => [location.search, location.hash.split('?')[1] ?? ''].some((q) => new URLSearchParams(q).has('usher'));
 
-export function render(root) {
-  const self = new URLSearchParams(location.hash.split('?')[1] ?? '').get('from') === 'home';
-  const head = h('header', { class: 'screen-head' }, h('h1', { id: 'page-title', tabindex: '-1' }, 'Newcomers'));
-  const host = h('div', { class: 'stack' });
-  fill(root, head, host);
+export async function render(root, params) {
+  if (forUshers()) return (await import('./newcomers-usher.js')).render(root, params);
 
-  // What stays between one newcomer and the next.
-  const kept = { usher: savedUsher(), firstVisit: dateKey() };
+  const blank = () => ({ name: '', contactBy: 'mobile', mobile: '', email: '', visit: '', followUp: FOLLOW_UPS[0], chose: false, notes: '' });
+  let lang = /^th\b/i.test(navigator.language ?? '') ? 'th' : 'en';
+  let state = blank();
+  let sentTo = null; // set once sent: { name, quiet }
+  let sending = false;
 
-  function form() {
-    let sending = false;
-    const input = (name, attrs) => h('input', { name, id: `nc-${name}`, autocomplete: 'off', ...attrs });
-    const field = (name, label, control) => h('div', { class: 'bk-field nc-field', 'data-field': name },
-      h('label', { for: `nc-${name}` }, label), control,
-      h('p', { class: 'nc-error', id: `nc-${name}-error`, hidden: '' }));
+  document.body.classList.add('nc-hello');
+  const page = h('div', { class: 'hello' });
+  fill(root, h('div', { class: 'hello-bar', 'aria-hidden': 'true' }), page);
 
-    const controls = {
-      name: input('name', { type: 'text', required: '', maxlength: LIMITS.name, autocapitalize: 'words', enterkeyhint: 'next' }),
-      mobile: input('mobile', { type: 'tel', inputmode: 'tel', required: '', maxlength: LIMITS.mobile, enterkeyhint: 'next' }),
-      email: input('email', { type: 'email', inputmode: 'email', maxlength: LIMITS.email, autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'next' }),
-      firstVisit: input('firstVisit', { type: 'date', required: '', value: kept.firstVisit }),
-      heard: h('select', { name: 'heard', id: 'nc-heard' }, h('option', { value: '' }, ''), HEARD.map((o) => h('option', { value: o }, o))),
-      notes: h('textarea', { name: 'notes', id: 'nc-notes', rows: '4', maxlength: LIMITS.notes, autocomplete: 'off' }),
-      usher: input('usher', { type: 'text', required: '', maxlength: LIMITS.usher, autocapitalize: 'words', value: kept.usher }),
-      consent: h('input', { type: 'checkbox', name: 'consent', id: 'nc-consent', required: '' }),
+  function draw(focus) {
+    const t = TEXT[lang];
+    page.lang = lang;
+    const langs = h('div', { class: 'hello-langs', role: 'group', 'aria-label': 'Language / ภาษา' },
+      [['en', 'English'], ['th', 'ภาษาไทย']].map(([code, label]) => h('button', {
+        type: 'button', lang: code, 'data-lang': code, 'aria-pressed': String(code === lang),
+        onclick: () => { if (code === lang || sending) return; lang = code; draw(`[data-lang="${code}"]`); },
+      }, label)));
+    fill(page, langs, sentTo ? thanks(t) : [
+      h('header', { class: 'hello-head' },
+        h('h1', { id: 'page-title', tabindex: '-1' }, t.title, t.titleExtra ? h('span', { lang: 'th' }, h('span', { class: 'sr' }, ' '), h('i', { 'aria-hidden': 'true' }, '· '), t.titleExtra) : null),
+        h('p', {}, t.intro)),
+      form(t)]);
+    if (focus) page.querySelector(focus)?.focus({ preventScroll: true });
+  }
+
+  function form(t) {
+    const error = (name) => h('p', { class: 'nc-error', id: `hi-${name}-error`, hidden: '' });
+    const input = (name, attrs) => h('input', { id: `hi-${name}`, name, maxlength: HELLO_LIMITS[name], value: state[name], oninput: (e) => { state[name] = e.target.value; }, ...attrs });
+
+    const reach = {
+      mobile: [t.mobile, input('mobile', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', placeholder: '+65 9123 4567', required: '' })],
+      email: [t.email, input('email', { type: 'email', inputmode: 'email', autocomplete: 'email', autocapitalize: 'none', spellcheck: 'false', placeholder: 'name@example.com', required: '' })],
     };
-    // Left empty by people. A filled one is thrown away by the Apps Script project.
-    const trap = h('input', { type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off' });
+    const contactBox = h('div', { class: 'nc-field', 'data-field': 'contact' });
+    const showContact = () => {
+      const [label, control] = reach[state.contactBy];
+      fill(contactBox, h('label', { class: 'sr', for: control.id }, label), control, error(state.contactBy));
+    };
+    // The suggested follow-up goes with the contact given, until the visitor picks one.
+    const contactTabs = h('div', { class: 'hello-tabs' }, [['mobile', t.mobileTab], ['email', t.emailTab]].map(([value, label]) => h('label', { class: 'nc-choice' },
+      h('input', { type: 'radio', name: 'contactBy', value, checked: state.contactBy === value, onchange: () => {
+        state.contactBy = value;
+        if (!state.chose) { state.followUp = FOLLOW_UPS[value === 'email' ? 1 : 0]; cards.querySelector(`[value="${state.followUp}"]`).checked = true; }
+        showContact();
+      } }), h('span', {}, label))));
 
-    const service = h('fieldset', { class: 'nc-set nc-field', 'data-field': 'service' },
-      h('legend', {}, 'Service attended'),
-      h('div', { class: 'nc-choices' }, SERVICES.map((s) => h('label', { class: 'nc-choice' },
-        h('input', { type: 'radio', name: 'service', value: s, required: '' }), h('span', {}, s)))),
-      h('p', { class: 'nc-error', id: 'nc-service-error', hidden: '' }));
+    // Tapping the chosen one again clears it: this question is optional.
+    const visits = h('div', { class: 'hello-pills' }, VISITS.map((value, i) => h('label', { class: 'nc-choice' },
+      h('input', { type: 'radio', name: 'visit', value, checked: state.visit === value, onclick: (e) => {
+        if (state.visit === value) { e.target.checked = false; state.visit = ''; } else state.visit = value;
+      }, onchange: (e) => { if (e.target.checked) state.visit = value; } }), h('span', {}, t.visits[i]))));
 
+    const cards = h('div', { class: 'hello-cards' }, FOLLOW_UPS.map((value, i) => h('label', { class: 'hello-card' },
+      h('input', { type: 'radio', name: 'followUp', value, checked: state.followUp === value, onchange: () => { state.followUp = value; state.chose = true; } }),
+      h('span', {}, t.followUps[i]))));
+
+    const notes = h('textarea', { id: 'hi-notes', name: 'notes', rows: '2', maxlength: HELLO_LIMITS.notes, autocomplete: 'off', oninput: (e) => { state.notes = e.target.value; grow(); } });
+    notes.value = state.notes;
+    const grow = () => { notes.style.height = 'auto'; notes.style.height = `${notes.scrollHeight + 2}px`; };
+
+    const trap = h('input', { type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off' }); // left empty by people
     const alert = h('p', { class: 'note bk-error', role: 'alert', hidden: '' });
-    const submit = h('button', { type: 'submit', class: 'cr-submit' }, 'Register');
-
-    const read = () => ({
-      name: controls.name.value, mobile: controls.mobile.value, email: controls.email.value,
-      service: el.querySelector('input[name="service"]:checked')?.value ?? '',
-      firstVisit: controls.firstVisit.value, heard: controls.heard.value, notes: controls.notes.value,
-      consent: controls.consent.checked, usher: self ? NO_USHER : controls.usher.value,
-    });
+    const submit = h('button', { type: 'submit', class: 'cr-submit' }, t.send);
 
     function showErrors(errors) {
-      for (const box of el.querySelectorAll('.nc-field')) {
-        const name = box.dataset.field;
-        const message = errors[name];
-        const line = box.querySelector('.nc-error');
-        line.textContent = message ?? '';
-        line.hidden = !message;
-        for (const c of box.querySelectorAll('input, select, textarea')) {
-          if (message) { c.setAttribute('aria-invalid', 'true'); c.setAttribute('aria-describedby', line.id); }
-          else { c.removeAttribute('aria-invalid'); c.removeAttribute('aria-describedby'); }
+      for (const line of el.querySelectorAll('.nc-error')) {
+        const key = errors[line.id.slice(3, -6)];
+        line.textContent = key ? t.errors[key] : '';
+        line.hidden = !key;
+        for (const c of line.parentElement.querySelectorAll('input, textarea')) {
+          if (key) { c.setAttribute('aria-invalid', 'true'); c.setAttribute('aria-describedby', line.id); } else { c.removeAttribute('aria-invalid'); c.removeAttribute('aria-describedby'); }
         }
       }
-      const first = ORDER.find((name) => errors[name]);
-      if (first) el.querySelector(`[data-field="${first}"]`).querySelector('input, select, textarea').focus();
+      el.querySelector('[aria-invalid]')?.focus();
     }
 
     async function send(e) {
       e.preventDefault();
       if (sending) return;
       alert.hidden = true;
-      const checked = checkNewcomer(read());
+      const checked = checkHello({ ...state, language: lang }, dateKey());
       showErrors(checked.errors ?? {});
       if (checked.errors) return;
-      kept.firstVisit = checked.fields.firstVisit;
-      if (!self) { kept.usher = checked.fields.usher; saveUsher(kept.usher); } // an usher's saved name is never replaced by "Walked in"
       sending = true;
       submit.disabled = true;
-      submit.textContent = 'Saving…';
+      submit.textContent = t.sending;
       try {
         await api('newcomer', { ...checked.fields, website: trap.value }, { auth: false });
-        done(checked.fields.name);
-      } catch (error) {
+        sentTo = { name: checked.fields.name, quiet: checked.fields.followUp === NO_FOLLOW_UP };
+        sending = false;
+        state = blank();
+        draw('h1');
+        root.scrollTop = 0;
+      } catch (err) {
         sending = false;
         submit.disabled = false;
-        submit.textContent = 'Register';
-        alert.textContent = error.code === 'network' ? 'Not saved. Check your connection and try again.' : (error.message || 'Not saved. Please try again.');
+        submit.textContent = t.send;
+        alert.textContent = err.code === 'network' ? t.errors.network : t.errors.other;
         alert.hidden = false;
       }
     }
 
-    const el = h('form', { class: 'bk-form nc-form', novalidate: '', onsubmit: send },
-      field('name', 'Full name', controls.name),
-      field('mobile', 'Mobile', controls.mobile),
-      field('email', 'Email (optional)', controls.email),
-      service,
-      field('firstVisit', 'First visit date', controls.firstVisit),
-      field('heard', self ? 'How did you hear about Life Centre?' : 'How they heard about Life Centre', controls.heard),
-      field('notes', 'Notes or prayer request (optional)', controls.notes),
-      h('div', { class: 'nc-field', 'data-field': 'consent' },
-        h('label', { class: 'nc-consent' }, controls.consent, h('span', {}, CONSENT)),
-        h('p', { class: 'nc-error', id: 'nc-consent-error', hidden: '' })),
-      self ? null : field('usher', "Usher's name", controls.usher),
+    const set = (name, legend, ...rest) => h('fieldset', { class: 'nc-set' }, h('legend', {}, legend), ...rest);
+    const el = h('form', { class: 'hello-form', novalidate: '', onsubmit: send },
+      h('div', { class: 'nc-field' }, h('label', { for: 'hi-name' }, t.name), input('name', { type: 'text', autocomplete: 'name', autocapitalize: 'words', placeholder: t.namePh, required: '' }), error('name')),
+      set('contact', [t.contact, h('small', {}, t.contactOne)], contactTabs, contactBox),
+      set('visit', [t.visit, h('small', {}, t.optional)], visits),
+      set('followUp', t.followUp, cards, error('followUp')),
+      h('div', { class: 'nc-field' }, h('label', { for: 'hi-notes' }, t.pray, h('small', {}, t.optional)), notes, error('notes')),
       h('div', { class: 'nc-hp', 'aria-hidden': 'true' }, h('label', {}, 'Website', trap)),
       alert,
-      submit);
-    fill(host, h('section', { class: 'card bk-card', 'aria-labelledby': 'page-title' }, el));
+      submit,
+      h('p', { class: 'hello-private' }, lock(), t.privacy),
+      h('p', { class: 'hello-consent' }, t.consent));
+    showContact();
+    return el;
   }
 
-  function done(name) {
-    const again = h('button', { type: 'button', class: 'cr-submit nc-again', onclick: () => { form(); root.scrollTop = 0; host.querySelector('#nc-name').focus(); } }, 'Register another');
-    fill(host, h('section', { class: 'card done', role: 'status' },
+  function thanks(t) {
+    return h('section', { class: 'hello-form hello-thanks' },
       h('span', { class: 'done-ic', 'aria-hidden': 'true' }, ic('check', 28, 2.6)),
-      h('h2', { class: 'nc-done-title' }, 'Registered'),
-      h('p', { class: 'nc-done-name' }, name),
-      again));
-    root.scrollTop = 0;
-    again.focus();
+      h('h1', { id: 'page-title', tabindex: '-1' }, t.done(sentTo.name)),
+      h('p', {}, sentTo.quiet ? t.doneQuiet : t.doneBody),
+      NEXT_STEP === 'events' ? h('a', { class: 'hello-next', href: '#/events' }, t.events) : null,
+      NEXT_STEP === 'gift' ? h('p', { class: 'hello-gift' }, t.gift) : null,
+      h('button', { type: 'button', class: 'hello-again', onclick: () => { sentTo = null; draw('#hi-name'); root.scrollTop = 0; } }, t.again));
   }
 
-  form();
+  draw();
+  return () => document.body.classList.remove('nc-hello');
 }
