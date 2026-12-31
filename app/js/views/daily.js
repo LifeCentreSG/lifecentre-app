@@ -9,7 +9,7 @@ import { data } from '../firebase.js';
 import { onSession } from '../session.js';
 import { load, save } from '../local.js';
 import { cardFor, languageById, linkFor, noticeFor, savedVersion, saveRecent, saveVersion, versionById } from '../bible.js';
-import { openVersionSheet } from '../verse-card.js';
+import { openVersionSheet, noticeLine } from '../verse-card.js';
 import { DAILY_KEY, chapterAllowed, dailyStats, dayVerses, flowSteps, markDone, markRead } from '../daily.js';
 import { groupByAuthor } from '../stories.js';
 import { openStories } from './story-viewer.js';
@@ -66,9 +66,7 @@ export function render(root) {
       h('div', { class: 'dv-verse' },
         h('blockquote', { lang: langOf(card), class: [sizeClass(card.text), wide ? 'wide-script' : null].filter(Boolean).join(' ') || null }, card.text),
         h('div', { class: 'dv-ref' }, h('cite', {}, card.reference), chip),
-        card.notice || card.link
-          ? h('p', { class: 'dv-notice' }, card.notice, card.notice && card.link ? ' ' : null, card.link ? h('a', { href: card.link.href, target: '_blank', rel: 'noopener' }, card.link.label) : null)
-          : null,
+        noticeLine(card, 'dv-notice'),
         chapter ? h('button', { type: 'button', class: 'dv-btn', onclick: openChapter }, ic('book', 18, 2), 'Read the full chapter') : null),
     ];
   }

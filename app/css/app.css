@@ -103,7 +103,10 @@ body[data-route='home'] .screen { gap: 18px; }
 .verse-chip .chip { display: inline-flex; align-items: center; gap: 4px; }
 .verse-notes { margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.45; color: var(--muted); }
 .verse-notice { margin: 0; font-size: 11px; line-height: 1.45; color: #6B7280; }
-.verse-notice a { color: inherit; text-decoration: underline; display: inline-block; padding: 12px 2px; margin: -12px 0; }
+.verse-notice a { color: inherit; text-decoration: underline; display: inline-block; padding: 12px 2px; margin: -12px -2px; }
+.notice-line, .notice-full { margin: 0; }
+.notice-full { margin-top: 8px; overflow-wrap: anywhere; }
+.notice-more { display: inline-block; padding: 12px 2px; margin: -12px -2px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; }
 
 /* ---- "Coming up" banner (the pinned announcement) ---- */
 .banner {
