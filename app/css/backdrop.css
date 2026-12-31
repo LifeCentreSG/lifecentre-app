@@ -1,4 +1,4 @@
-/* The moving background: waves on a beach, seen from above. Home shows them clearly; every other page shows the same waves
+/* The moving background: waves on a beach, seen from above. Home shows them lightly frosted; every other page shows the same waves
    behind frosted glass (a copy that is already blurred, so the phone does not have to blur a moving picture). Pages that fill
    the screen themselves (Watch, the story camera, the verse of the day) have no background. Played by js/backdrop.js. */
 .bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: #1F7F80; }
@@ -10,9 +10,12 @@
 .bg-frost { background-image: url('../images/sea-frost.jpg'); }
 .bg-sea { background-image: url('../images/sea.jpg'); }
 
-/* Over the frosted copy: the glass itself, with light falling across it. Over the clear film: a little shade behind the greeting. */
+/* Over the frosted copy: the glass itself, with light falling across it. Over Home's
+   lightly frosted film: a thin milky layer, and a little shade behind the greeting. */
 .bg-glass { background: linear-gradient(155deg, rgba(255, 255, 255, 0.7) 0%, rgba(246, 251, 251, 0.56) 32%, rgba(246, 251, 251, 0.6) 62%, rgba(255, 255, 255, 0.72) 100%); }
-.bg-shade { background: linear-gradient(180deg, rgba(3, 40, 50, 0.6) 0, rgba(3, 40, 50, 0.42) 200px, rgba(3, 40, 50, 0.12) 380px, rgba(3, 40, 50, 0.1) 100%); }
+.bg-shade { background:
+  linear-gradient(180deg, rgba(3, 40, 50, 0.6) 0, rgba(3, 40, 50, 0.42) 200px, rgba(3, 40, 50, 0.12) 380px, rgba(3, 40, 50, 0.1) 100%),
+  linear-gradient(155deg, rgba(255, 255, 255, 0.32), rgba(244, 251, 251, 0.2) 40%, rgba(244, 251, 251, 0.22) 65%, rgba(255, 255, 255, 0.32)); }
 body:not([data-route='home']) :is(.bg-sea, .bg-shade) { opacity: 0; }
 
 /* On a computer or tablet the app is a column in the middle: the frosted water fills the rest of the window too. */
@@ -43,7 +46,7 @@ body:not([data-route='home'], [data-route='day'], [data-route='watch'], [data-ro
 body:is([data-route='profile'], [data-route='profile-edit']) .pf-top .round-btn { color: #fff; }
 .pf-head h1.pf-noname, .cr-section { color: var(--ink); }
 
-/* Words that sit straight on the clear water. */
+/* Words that sit straight on Home's water. */
 body[data-route='home'] .st-label { max-width: 72px; padding: 1px 6px; border-radius: 9px; background: rgba(3, 36, 46, 0.62); color: #fff; }
 body[data-route='home'] .pb-head h2 { display: flex; align-items: center; height: 44px; padding: 0 18px; border: 1px solid rgba(255, 255, 255, 0.85); border-radius: 22px; background: rgba(255, 255, 255, 0.72); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); font-size: 20px; }
 

@@ -39,3 +39,6 @@ export function loadYouTubeApi() {
   });
   return loading;
 }
+
+// On a phone YouTube's player draws its own play button over a paused video, and it cannot be turned off; on a computer it draws none.
+export const showsOwnPlayButton = (userAgent = globalThis.navigator?.userAgent ?? '') => /Android|iPhone|iPad|iPod/i.test(userAgent);

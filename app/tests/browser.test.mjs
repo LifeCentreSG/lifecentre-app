@@ -2039,6 +2039,17 @@ describe('Watch with posted videos and the publisher', () => {
     await context.close();
   });
 
+  it('shows no second play button on a phone, where YouTube draws its own over a paused video', async () => {
+    const { page, context } = await watch({ setup: (p) => p.setUserAgent({ userAgent: 'Mozilla/5.0 (Linux; Android 16; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36' }) });
+    await page.waitForFunction(() => Number(document.querySelector('.wt-bar').getAttribute('aria-valuenow')) >= 1, { timeout: 8000 });
+    await page.mouse.click(195, 400);
+    await page.waitForFunction(() => window.__yt.players.find((p) => !p.destroyed).paused);
+    assert.equal(await page.$('.wt-pause.on'), null, 'only the play button YouTube draws');
+    await page.mouse.click(195, 400);
+    await page.waitForFunction(() => !window.__yt.players.find((p) => !p.destroyed).paused);
+    await context.close();
+  });
+
   it('moves to the next video with a new player, from the beginning, and the old player is gone', async () => {
     const { page, context } = await watch();
     await page.waitForFunction(() => Number(document.querySelector('.wt-bar').getAttribute('aria-valuenow')) >= 2, { timeout: 8000 });
