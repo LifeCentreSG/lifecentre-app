@@ -1,14 +1,17 @@
 // Newcomers: ushers register first-time visitors on their own phones, one after another. Nobody signs in.
 // Each one is sent to the church's Apps Script project, which adds a row to the "Life Centre Newcomers" sheet.
 // Opened from a link (https://app.lifecentre.sg/newcomers), not from the tab bar.
+// The "New to Life Centre?" banner on Home opens it too (#/newcomers?from=home), for newcomers filling it in themselves:
+// there is no usher's name box then, and the sheet's Usher column says "Self-registered".
 import { h, fill, dateKey } from '../util.js';
 import { ic } from '../ui.js';
 import { api } from '../booking-api.js';
-import { SERVICES, HEARD, CONSENT, LIMITS, checkNewcomer, savedUsher, saveUsher } from '../newcomers.js';
+import { SERVICES, HEARD, CONSENT, LIMITS, SELF_REGISTERED, checkNewcomer, savedUsher, saveUsher } from '../newcomers.js';
 
 const ORDER = ['name', 'mobile', 'email', 'service', 'firstVisit', 'heard', 'notes', 'consent', 'usher'];
 
 export function render(root) {
+  const self = new URLSearchParams(location.hash.split('?')[1] ?? '').get('from') === 'home';
   const head = h('header', { class: 'screen-head' }, h('h1', { id: 'page-title', tabindex: '-1' }, 'Newcomers'));
   const host = h('div', { class: 'stack' });
   fill(root, head, host);
@@ -49,7 +52,7 @@ export function render(root) {
       name: controls.name.value, mobile: controls.mobile.value, email: controls.email.value,
       service: el.querySelector('input[name="service"]:checked')?.value ?? '',
       firstVisit: controls.firstVisit.value, heard: controls.heard.value, notes: controls.notes.value,
-      consent: controls.consent.checked, usher: controls.usher.value,
+      consent: controls.consent.checked, usher: self ? SELF_REGISTERED : controls.usher.value,
     });
 
     function showErrors(errors) {
@@ -75,9 +78,8 @@ export function render(root) {
       const checked = checkNewcomer(read());
       showErrors(checked.errors ?? {});
       if (checked.errors) return;
-      kept.usher = checked.fields.usher;
       kept.firstVisit = checked.fields.firstVisit;
-      saveUsher(kept.usher);
+      if (!self) { kept.usher = checked.fields.usher; saveUsher(kept.usher); } // an usher's saved name is never replaced by "Self-registered"
       sending = true;
       submit.disabled = true;
       submit.textContent = 'Saving…';
@@ -104,7 +106,7 @@ export function render(root) {
       h('div', { class: 'nc-field', 'data-field': 'consent' },
         h('label', { class: 'nc-consent' }, controls.consent, h('span', {}, CONSENT)),
         h('p', { class: 'nc-error', id: 'nc-consent-error', hidden: '' })),
-      field('usher', "Usher's name", controls.usher),
+      self ? null : field('usher', "Usher's name", controls.usher),
       h('div', { class: 'nc-hp', 'aria-hidden': 'true' }, h('label', {}, 'Website', trap)),
       alert,
       submit);

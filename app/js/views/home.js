@@ -134,7 +134,7 @@ export function render(root) {
     h('div', { class: 'fab-row' }, menu, fab));
 
   // Under the calendar: the way in for first-time visitors. It opens the newcomer form.
-  const newcomerLink = h('a', { class: 'glass home-new', href: '#/newcomers' },
+  const newcomerLink = h('a', { class: 'glass home-new', href: '#/newcomers?from=home' },
     h('span', { class: 'home-new-text' }, 'New to Life Centre?'),
     h('span', { class: 'home-new-go', 'aria-hidden': 'true' }, ic('right', 20, 2.4)));
 
