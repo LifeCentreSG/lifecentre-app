@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   BOOKS, MAX_VERSES, DEFAULT_VERSION, VERSIONS, LANGUAGES, LOCKMAN_NOTICES, BIBLICA, LOCKMAN,
   buildPassage, parsePassageId, parseReference, passageVerseCount, isUsablePassage,
-  versionById, noticeFor, linkFor, usableEntry, cardFor, versionGroups, savedVersion, saveVersion,
+  versionById, noticeFor, shortNotice, linkFor, usableEntry, cardFor, versionGroups, savedVersion, saveVersion,
   shortlist, searchVersions, savedRecent, saveRecent, RESULT_MAX,
 } from '../js/bible.js';
 
@@ -243,15 +243,26 @@ describe('the version search sheet', () => {
     assert.equal(VERSIONS.filter((v) => v.language === 'eng').length, 7);
     assert.deepEqual(searchVersions('zzz'), []);
   });
-  it('shows a Lockman version on the card as its tag, linked to Lockman, and keeps full notices for Contact', () => {
+  it('gives a Lockman version its full notice and link, like the others', () => {
     for (const id of [2692, 100, 1588]) {
       const v = versionById(id);
       const card = cardFor({ versions: { [id]: entry({ abbr: v.abbr, notice: '', link: '' }) } }, BUILT_IN, id);
-      assert.deepEqual([card.notice, card.link, card.tagOnly], ['', { href: 'https://www.lockman.org', label: v.abbr }, true]);
-      assert.equal(noticeFor(v, entry({ notice: '' })), LOCKMAN_NOTICES[id], 'the full notice is still there for the Contact page');
+      assert.deepEqual([card.notice, card.link], [LOCKMAN_NOTICES[id], LOCKMAN]);
+      assert.equal(card.short.owner, 'The Lockman Foundation');
     }
     const biblica = cardFor({ versions: { 111: entry() } }, BUILT_IN, 111);
-    assert.deepEqual([biblica.notice, biblica.tagOnly], [NIV_NOTICE, undefined]);
+    assert.deepEqual([biblica.notice, biblica.short], [NIV_NOTICE, { owner: 'Biblica', year: 2011 }]);
+  });
+  it('makes one short English line for every version: the owner and the latest year in the notice supplied', () => {
+    const line = (id, notice) => shortNotice(versionById(id), entry({ notice }));
+    assert.deepEqual(line(2730, 'பதிப்புரிமை © 2005, 2022 Biblica, Inc. Copyright © 2005, 2022 by Biblica, Inc. Used with permission.'), { owner: 'Biblica', year: 2022 });
+    assert.deepEqual(line(1392, '聖經當代譯本™ 版權所有©1979，2005，2007，2012，2023 Biblica, Inc.'), { owner: 'Biblica', year: 2023 });
+    assert.deepEqual(line(1588, 'Amplified® Bible Copyright © 2015 by The Lockman Foundation, La Habra, CA 90631'), { owner: 'The Lockman Foundation', year: 2015 });
+    assert.deepEqual(line(1899, 'TAM-IRV Creative Commons License, 2019 by Bridge Connectivity Solutions Pvt. Ltd.'), { owner: 'Bridge Connectivity Solutions', year: 2019 });
+    assert.deepEqual(line(43, 'CHINESE STANDARD BIBLE© Copyright © 2005, 2008, 2011, 2025, 2026 by Global Bible Initiative'), { owner: 'Global Bible Initiative', year: 2026 });
+    assert.deepEqual(line(206, 'PUBLIC DOMAIN (not copyrighted)'), { publicDomain: true });
+    assert.deepEqual(line(111, 'Notice © Biblica, Inc.'), { owner: 'Biblica', year: null });
+    assert.equal(line(206, ''), null);
   });
   it('marks wide scripts, not Chinese', () => {
     assert.deepEqual(LANGUAGES.filter((l) => l.wide).map((l) => l.id), ['tam', 'tel', 'mal', 'tha']);
