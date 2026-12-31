@@ -68,3 +68,11 @@ phones on the same stop make one LTA call between them. LTA allows 10 million ca
 LTA's data is used under the Singapore Open Data Licence. The app shows "Source: LTA DataMall, under the Singapore Open Data Licence" in plain words, with no link, because LTA's key email says products must not hyperlink to DataMall. It uses no LTA logo or artwork.
 
 LTA disables a key after 90 days without use. The Worker refreshes the stop list from LTA every week, which keeps the key in use.
+
+## The map
+
+The map in the Bus arrivals tile is drawn by OpenFreeMap (https://openfreemap.org) from OpenStreetMap data, with the
+MapLibre GL JS library kept in `app/vendor`. It needs no key and no account, and is free. The credit under the map
+("© OpenMapTiles, Data from OpenStreetMap") is required and must stay. OpenFreeMap is run on donations with no promise
+of service: if it ever stops, the app simply shows the list without the map. To use another map, change `MAP_STYLE` in
+`app/js/bus-map.js`.

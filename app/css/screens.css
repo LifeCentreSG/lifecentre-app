@@ -1143,3 +1143,19 @@ body.has-install-bar[data-route='home'] .screen { padding-bottom: 206px; }
 @media (max-width: 359px) { .bus { padding: 14px 10px 12px; } .bus-open { padding-left: 10px; } .bus-time { font-size: 13px; gap: 4px; } .bus-no { min-width: 46px; } .bus-find { padding: 0 12px; } }
 .bus-sheet .sheet-x { width: 44px; height: 44px; }
 .bus-open[aria-expanded='true'] .bus-chev { transform: rotate(180deg); }
+.bus-map { display: flex; flex-direction: column; gap: 6px; }
+.bus-map[hidden] { display: none; }
+.bus-map-frame { position: relative; height: 220px; border: 1px solid #D5DCE6; border-radius: 20px; overflow: hidden; background: #DCE4EE; }
+.bus-map-canvas { width: 100%; height: 100%; }
+.bus-map-btns { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 6px; }
+.bus-map-btn { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid #D5DCE6; border-radius: 14px; background: #fff; color: var(--ink); font-size: 22px; font-weight: 700; line-height: 1; box-shadow: 0 2px 8px rgba(11, 18, 32, 0.12); }
+.bus-map-btn:disabled { opacity: 0.6; }
+.bus-pin { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.bus-pin i { width: 22px; height: 22px; border: 3px solid #fff; border-radius: 50%; background: #C81E4A; box-shadow: 0 2px 6px rgba(11, 18, 32, 0.35); }
+.bus-pin:focus-visible i { outline: 3px solid var(--ink); outline-offset: 2px; }
+.bus-church, .bus-you { width: 16px; height: 16px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 1px 5px rgba(11, 18, 32, 0.35); pointer-events: none; }
+.bus-church { background: var(--ink); border-radius: 5px; }
+.bus-you { background: #2563EB; }
+.bus-map-note { margin: 0; padding: 0 6px; }
+.bus-map-credit { display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; padding: 0 6px; font-size: 12px; color: #3A4558; }
+.bus-map-credit a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; }

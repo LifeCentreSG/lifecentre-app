@@ -1,8 +1,9 @@
 // "Around you" on Home: the Bus arrivals tile and the "Find a bus stop" sheet (design: Main.dc.html, without air quality and,
-// for now, without the map). Nothing at all shows until the church's bus Worker says it is switched on.
+// with a map of the stops nearby). Nothing at all shows until the church's bus Worker says it is switched on.
 import { h, enableDragScroll } from './util.js';
 import { ic } from './ui.js';
 import { load, save } from './local.js';
+import { createBusMap } from './bus-map.js';
 import { BUS_ON, CHURCH, CHURCH_STOPS, REFRESH_MS, LOADS, busReady, loadStops, loadArrivals, savedStops, saveStops, nearest, searchStops, distanceText, minutesText, minutesWords } from './bus.js';
 
 const MESSAGES = { none: 'No buses running now.', down: 'Bus times are not available right now.', offline: 'You’re offline.' };
@@ -15,6 +16,7 @@ export function createBusSection() {
   const open = new Map();     // code -> { state: 'loading' | 'ok' | 'none' | 'down' | 'offline', services, now, got }
   let timer = null;
   let closeSheet = null;
+  const map = createBusMap({ church: CHURCH, getStops: loadStops, onPick: (stop) => showStop(stop) });
 
   const list = h('div', { class: 'bus-stops' });
   const find = h('button', { type: 'button', class: 'bus-find', 'aria-haspopup': 'dialog', onclick: () => openSearch() }, ic('search', 16, 2.2), 'Search stops');
@@ -22,6 +24,7 @@ export function createBusSection() {
     h('h2', { id: 'around-h' }, 'Around you'),
     h('div', { class: 'glass bus' },
       h('div', { class: 'bus-head' }, h('h3', {}, 'Bus arrivals'), find),
+      map.el,
       list,
       h('p', { class: 'bus-source' }, 'Source: LTA DataMall, under the Singapore Open Data Licence.')));
 
@@ -184,6 +187,7 @@ export function createBusSection() {
     if (saved) shown = saved.slice();
     el.hidden = false;
     draw();
+    map.start();
     if (!saved) {
       try {
         const church = nearest(await loadStops(), CHURCH, CHURCH_STOPS);
@@ -201,5 +205,5 @@ export function createBusSection() {
   timer = setInterval(refreshAll, REFRESH_MS); // only open stops, only while Home is on screen and the app is in front
   start();
 
-  return { el, stop: () => { alive = false; clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); closeSheet?.(); } };
+  return { el, stop: () => { alive = false; clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); closeSheet?.(); map.stop(); } };
 }

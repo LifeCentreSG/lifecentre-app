@@ -4939,3 +4939,134 @@ describe('Home: Around you, bus arrivals', () => {
     await context.close();
   });
 });
+
+// The map in the Bus arrivals tile. In these tests it is a plain colour: nothing is asked of any map service.
+describe('Home: the map of bus stops', () => {
+  const BUS = 'https://bus.test.invalid';
+  const VISUAL = new URL('../../visual-check/', import.meta.url);
+  const STOPS = [
+    ['59141', 'Blk 741', 'Yishun Ave 5', 1.43046, 103.83250], ['59149', 'Blk 145', 'Yishun Ave 5', 1.43030, 103.83225], ['59159', 'Opp Yishun Stn Exit B', 'Yishun Ave 5', 1.43010, 103.83470],
+    ['59091', 'Blk 154', 'Yishun Ave 2', 1.42940, 103.83160], ['59099', 'Blk 220', 'Yishun Ave 2', 1.43280, 103.83430], ['09048', 'Orchard Stn', 'Orchard Rd', 1.3038, 103.8322], ['09047', 'Orchard Stn Exit 13', 'Orchard Rd', 1.3041, 103.8326],
+  ];
+  function world({ location = null, noMap = false } = {}) {
+    const w = { asked: [], others: [] };
+    w.setup = async (p) => {
+      if (location) await p.evaluateOnNewDocument((where) => {
+        Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: (ok, no) => { window.__asked = (window.__asked || 0) + 1; setTimeout(() => (where === 'refused' ? no({ code: 1 }) : ok({ coords: { latitude: where[0], longitude: where[1] } })), 20); } } });
+      }, location);
+      await p.setRequestInterception(true);
+      p.on('request', (req) => {
+        const url = req.url();
+        if (noMap && url.includes('/vendor/maplibre-gl.js')) return req.abort('failed');
+        if (!url.startsWith(BUS)) { if (!/^(http:\/\/(localhost|127\.0\.0\.1)|data:|blob:)/.test(url)) w.others.push(url); req.continue(); return; }
+        w.asked.push(url.slice(BUS.length));
+        const answer = (body) => req.respond({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+        const path = new URL(url).pathname;
+        if (path === '/status') return answer({ ready: !w.off });
+        if (path === '/stops') return answer({ updated: Date.now(), stops: STOPS });
+        const now = Date.now();
+        return answer({ stop: new URL(url).searchParams.get('stop'), at: now, services: [{ no: '171', buses: [{ at: now + 3 * 60000 + 5000, load: 'SEA', type: 'SD', wheelchair: true }] }] });
+      });
+    };
+    return w;
+  }
+  const pins = (page) => page.$$eval('.bus-pin', (els) => els.map((b) => b.dataset.pin).sort());
+  const save = async (page, name) => { mkdirSync(VISUAL, { recursive: true }); await page.screenshot({ path: decodeURIComponent(new URL(name, VISUAL).pathname).replace(/^\/([A-Za-z]:)/, '$1') }); };
+  const small = (page) => page.evaluate(() => [...document.querySelectorAll('.around a[href], .around button')].filter((el) => { const r = el.getBoundingClientRect(); return r.width && !el.closest('[hidden]') && (r.width < 43.5 || r.height < 43.5); }).map((el) => `${el.className} ${Math.round(el.getBoundingClientRect().width)}x${Math.round(el.getBoundingClientRect().height)}`));
+
+  it('shows a pin for each stop near the church, and tapping a pin opens that stop', async () => {
+    for (const width of [390, 320]) {
+      const w = world();
+      const { page, errors, context } = await open('#/', { width, height: 844, setup: w.setup });
+      await page.waitForSelector('.bus-map'); await page.$eval('.bus-map', (el) => el.scrollIntoView({ block: 'center' })); await page.waitForSelector('.bus-pin');
+      assert.deepEqual(await pins(page), ['59091', '59099', '59141', '59149', '59159'], 'the stops in view, not the ones across the island');
+      assert.equal(await page.$eval('[data-pin="59091"]', (b) => b.getAttribute('aria-label')), 'Blk 154, Yishun Ave 2, stop 59091');
+      assert.equal(await page.$('[data-stop="59091"]'), null, 'not on the tile yet');
+      await page.$eval('.bus-map', (el) => el.scrollIntoView({ block: 'center' }));
+      await page.click('[data-pin="59091"]');
+      await page.waitForSelector('[data-stop="59091"] .bus-services li');
+      assert.equal(await page.$eval('[data-stop="59091"] .bus-open', (b) => b.getAttribute('aria-expanded')), 'true');
+      assert.equal(await page.evaluate(() => document.activeElement.closest('.bus-stop')?.dataset.stop), '59091');
+      assert.deepEqual(w.asked.filter((u) => u.startsWith('/arrivals')), ['/arrivals?stop=59091']);
+      assert.match(await text(page, '.bus-map-credit'), /© OpenMapTiles.*Data from.*OpenStreetMap/s);
+      assert.deepEqual(await page.$$eval('.bus-map-credit a', (as) => as.map((a) => a.href)), ['https://www.openmaptiles.org/', 'https://www.openstreetmap.org/copyright']);
+      assert.equal(await page.$('.bus-map img, .maplibregl-ctrl-logo'), null, 'no logo');
+      assert.deepEqual(await small(page), [], `tap targets at ${width}`);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+      assert.deepEqual(w.others.filter((u) => !/gstatic|googleapis|cdnjs/.test(u)), [], 'the test map asks no other site for anything');
+      await checkAccessibility(page, `Home with the bus map at ${width}`);
+      await page.$eval('.around', (el) => el.scrollIntoView({ block: 'start' }));
+      await save(page, `bus-map-${width}.png`);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  });
+
+  it('moves with a mouse drag and the zoom buttons, and the pins follow', async () => {
+    const w = world();
+    const { page, errors, context } = await open('#/', { setup: w.setup });
+    await page.waitForSelector('.bus-map'); await page.$eval('.bus-map', (el) => el.scrollIntoView({ block: 'center' })); await page.waitForSelector('.bus-pin');
+    await page.$eval('.bus-map', (el) => el.scrollIntoView({ block: 'center' }));
+    const at = () => page.$eval('[data-pin="59141"]', (b) => { const r = b.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)]; });
+    const before = await at();
+    const box = await page.$eval('.bus-map-frame', (el) => { const r = el.getBoundingClientRect(); return { x: r.x + 60, y: r.y + 150 }; });
+    await page.mouse.move(box.x, box.y); await page.mouse.down(); await page.mouse.move(box.x + 70, box.y - 40, { steps: 8 }); await page.mouse.up();
+    await new Promise((r) => setTimeout(r, 900));
+    const after = await at();
+    assert.ok(after[0] > before[0] + 40 && after[1] < before[1] - 20, `dragged: ${before} -> ${after}`);
+    await page.click('.bus-map-btn[aria-label="Zoom out"]');
+    await page.click('.bus-map-btn[aria-label="Zoom out"]');
+    await new Promise((r) => setTimeout(r, 1200));
+    assert.equal((await pins(page)).length, 5, 'still only the stops in view');
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  it('asks for location only when its button is tapped; refused, it stays at the church; allowed, the pins are the ones near the person', async () => {
+    const no = world({ location: 'refused' });
+    const refused = await open('#/', { setup: no.setup });
+    await refused.page.waitForSelector('.bus-map'); await refused.page.$eval('.bus-map', (el) => el.scrollIntoView({ block: 'center' })); await refused.page.waitForSelector('.bus-pin');
+    assert.equal(await refused.page.evaluate(() => window.__asked || 0), 0, 'not asked when the map appears');
+    await refused.page.$eval('.bus-map', (el) => el.scrollIntoView({ block: 'center' }));
+    await refused.page.click('.bus-map-locate');
+    await waitText(refused.page, 'Location is off. Showing stops near Life Centre.', '.bus-map-note');
+    assert.ok((await pins(refused.page)).includes('59141'));
+    assert.deepEqual(refused.errors, []);
+    await refused.context.close();
+
+    const yes = world({ location: [1.3039, 103.8323] });
+    const allowed = await open('#/', { setup: yes.setup });
+    const everything = [];
+    allowed.page.on('request', (req) => everything.push(`${req.url()} ${req.postData() ?? ''}`));
+    await allowed.page.waitForSelector('.bus-map'); await allowed.page.$eval('.bus-map', (el) => el.scrollIntoView({ block: 'center' })); await allowed.page.waitForSelector('.bus-pin');
+    await allowed.page.$eval('.bus-map', (el) => el.scrollIntoView({ block: 'center' }));
+    await allowed.page.click('.bus-map-locate');
+    await allowed.page.waitForSelector('[data-pin="09048"]');
+    await allowed.page.waitForFunction(() => !document.querySelector('[data-pin="59141"]'));
+    assert.deepEqual(await pins(allowed.page), ['09047', '09048']);
+    assert.ok(await allowed.page.$('.bus-you'), 'a dot where they are');
+    assert.ok(!everything.some((line) => /1\.3039|103\.8323/.test(line)), 'no request carries the place');
+    assert.deepEqual(allowed.errors, []);
+    await allowed.context.close();
+  });
+
+  it('fetches no map until the bus section is on, and is simply absent if the map cannot be drawn', async () => {
+    const off = world(); off.off = true;
+    const hidden = await open('#/', { setup: off.setup });
+    const fetched = [];
+    hidden.page.on('request', (req) => fetched.push(req.url()));
+    await hidden.page.waitForSelector('.pinboard');
+    await new Promise((r) => setTimeout(r, 600));
+    assert.ok(!fetched.some((u) => /maplibre/.test(u)) && !(await hidden.page.evaluate(() => !!window.maplibregl)), 'the map library is not fetched');
+    await hidden.context.close();
+
+    const broken = world({ noMap: true });
+    const { page, context } = await open('#/', { setup: broken.setup });
+    await page.waitForSelector('.bus-stop');
+    await page.$eval('.bus-map', (el) => el.scrollIntoView({ block: 'center' }));
+    await page.waitForFunction(() => document.querySelector('.bus-map').hidden);
+    assert.deepEqual(await page.$$eval('.bus-stops .bus-name', (els) => els.map((e) => e.textContent)), ['Blk 741', 'Blk 145', 'Opp Yishun Stn Exit B'], 'the list still works');
+    assert.doesNotMatch(await page.$eval('.around', (el) => el.innerText), /OpenMapTiles/);
+    await context.close();
+  });
+});
