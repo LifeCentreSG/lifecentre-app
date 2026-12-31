@@ -17,14 +17,14 @@ function langOf(card) {
   return card.id === 1392 ? 'zh-Hant' : card.id === 36 ? 'zh-Hans' : LANG_TAGS[card.language];
 }
 
-// The line under a verse, the same for every version and language: "Copyright © 2011 by Biblica. Used with permission. Copyright notice".
-// The owner's name links to their website, and "Copyright notice" opens their own notice below, word for word as supplied.
+// The line under a verse, the same for every version and language: "Copyright © 2011 by Biblica. Used with permission. Notice".
+// The owner's name links to their website, and "Notice" opens their own notice below, word for word as supplied.
 export function noticeLine(card, cls) {
   const link = (label) => h('a', { href: card.link.href, target: '_blank', rel: 'noopener' }, label);
   if (card.short?.publicDomain) return h('p', { class: cls }, 'Public domain', card.link ? [' ', link(card.link.label)] : null);
   if (!card.short) return card.notice || card.link ? h('p', { class: cls }, card.notice, card.notice && card.link ? ' ' : null, card.link ? link(card.link.label) : null) : null;
   const full = h('p', { class: 'notice-full', hidden: '' }, card.notice);
-  const more = h('button', { type: 'button', class: 'notice-more', 'aria-expanded': 'false', onclick: () => { full.hidden = !full.hidden; more.setAttribute('aria-expanded', String(!full.hidden)); } }, 'Copyright notice');
+  const more = h('button', { type: 'button', class: 'notice-more', 'aria-label': 'Copyright notice', 'aria-expanded': 'false', onclick: () => { full.hidden = !full.hidden; more.setAttribute('aria-expanded', String(!full.hidden)); } }, 'Notice');
   return h('div', { class: cls },
     h('p', { class: 'notice-line' }, `Copyright © ${card.short.year ? `${card.short.year} ` : ''}by `, card.link ? link(card.short.owner) : card.short.owner, '. Used with permission. ', more), full);
 }
