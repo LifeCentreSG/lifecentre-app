@@ -160,6 +160,18 @@ export function noticeFor(version, entry) {
   return given;
 }
 
+// The one short line under a verse, the same English wording for every version: "Copyright © 2011 by Biblica. Used with permission."
+// The year is the latest one in the publisher's own notice; that notice stays one tap away, word for word (noticeLine in verse-card.js).
+const OWNERS = { 1899: 'Bridge Connectivity Solutions', 1895: 'Bridge Connectivity Solutions', 1912: 'Bridge Connectivity Solutions', 2333: 'The Free Bible Foundation', 175: 'Philip Pope', 43: 'Global Bible Initiative' };
+export function shortNotice(version, entry) {
+  const full = noticeFor(version, entry);
+  if (!full) return null;
+  const owner = { biblica: BIBLICA.label, lockman: LOCKMAN.label }[version.publisher] ?? OWNERS[version.id];
+  if (!owner) return /public domain/i.test(full) ? { publicDomain: true } : null;
+  const years = (full.match(/\b(?:19|20)\d\d\b/g) ?? []).map(Number);
+  return { owner, year: years.length ? Math.max(...years) : null };
+}
+
 // The publisher link to show with the notice: { href, label } or null.
 export function linkFor(version, entry) {
   if (version?.publisher === 'biblica') return BIBLICA;
@@ -198,11 +210,9 @@ export function cardFor(votd, builtIn, chosen = DEFAULT_VERSION) {
     const card = {
       fallback: false, id: version.id, abbr: text(entry.abbr) || version.abbr, name: text(entry.name) || version.name,
       reference: entry.reference, text: entry.text, footnotes: Array.isArray(entry.footnotes) ? entry.footnotes.map(String).filter(Boolean) : [],
-      notice: noticeFor(version, entry) || '', link: linkFor(version, entry),
+      notice: noticeFor(version, entry) || '', short: shortNotice(version, entry), link: linkFor(version, entry),
       language: version.language,
     };
-    // Lockman allows just the version tag as a link when space is tight; the full notice stays on the Contact page.
-    if (version.publisher === 'lockman') { card.notice = ''; card.link = { href: LOCKMAN.href, label: card.abbr }; card.tagOnly = true; }
     return card;
   }
   // The built-in verse is KJV; a verse saved before Bible versions carries its own translation, which is shown honestly.
