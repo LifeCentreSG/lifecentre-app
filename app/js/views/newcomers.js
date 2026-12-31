@@ -19,7 +19,6 @@ export async function render(root, params) {
   let sentTo = null; // set once sent: { name, quiet }
   let sending = false;
 
-  document.body.classList.add('nc-hello');
   const page = h('div', { class: 'hello' });
   fill(root, page);
 
@@ -33,7 +32,7 @@ export async function render(root, params) {
       }, label)));
     fill(page, langs, sentTo ? thanks(t) : [
       h('header', { class: 'hello-head' },
-        h('h1', { id: 'page-title', tabindex: '-1' }, t.title),
+        h('h1', { id: 'page-title', tabindex: '-1' }, h('span', {}, t.title[0], ' '), t.title[1]),
         h('p', {}, t.intro)),
       form(t)]);
     if (focus) page.querySelector(focus)?.focus({ preventScroll: true });
@@ -117,7 +116,7 @@ export async function render(root, params) {
     }
 
     const set = (name, legend, ...rest) => h('fieldset', { class: 'nc-set' }, h('legend', {}, legend), ...rest);
-    const el = h('form', { class: 'hello-form', novalidate: '', onsubmit: send },
+    const el = h('form', { class: 'card hello-form', novalidate: '', onsubmit: send },
       h('div', { class: 'nc-field' }, h('label', { for: 'hi-name' }, t.name), input('name', { type: 'text', autocomplete: 'name', autocapitalize: 'words', placeholder: t.namePh, required: '' }), error('name')),
       set('contact', [t.contact, h('small', {}, t.contactOne)], contactTabs, contactBox),
       set('visit', [t.visit, h('small', {}, t.optional)], visits),
@@ -133,7 +132,7 @@ export async function render(root, params) {
   }
 
   function thanks(t) {
-    return h('section', { class: 'hello-form hello-thanks' },
+    return h('section', { class: 'card hello-form hello-thanks' },
       h('span', { class: 'done-ic', 'aria-hidden': 'true' }, ic('check', 28, 2.6)),
       h('h1', { id: 'page-title', tabindex: '-1' }, t.done(sentTo.name)),
       h('p', {}, sentTo.quiet ? t.doneQuiet : t.doneBody),
@@ -143,5 +142,4 @@ export async function render(root, params) {
   }
 
   draw();
-  return () => document.body.classList.remove('nc-hello');
 }

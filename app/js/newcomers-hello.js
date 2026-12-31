@@ -20,9 +20,10 @@ export const LANGUAGES = [
   { code: 'th', label: 'ไทย', sheet: 'Thai' },
 ];
 
+// `title` is two lines: light, then medium, like the greeting on Home.
 export const TEXT = {
   en: {
-    title: 'Welcome to Life Centre!',
+    title: ['Welcome to', 'Life Centre!'],
     intro: "We're so glad you're here. Take 30 seconds to say hi — no spam, just a warm hello from our team.",
     name: 'Name', namePh: 'What should we call you?',
     contact: "What's the best way to reach you?", contactOne: 'Just one is fine.',
@@ -44,7 +45,7 @@ export const TEXT = {
     },
   },
   ta: {
-    title: 'Life Centre-\u2060க்கு வரவேற்கிறோம்!',
+    title: ['Life Centre-\u2060க்கு', 'வரவேற்கிறோம்!'],
     intro: 'நீங்கள் வந்ததில் எங்களுக்கு மிக்க மகிழ்ச்சி. 30 வினாடிகளில் ஒரு வணக்கம் சொல்லுங்கள். தேவையற்ற செய்திகள் வராது, எங்கள் குழுவின் அன்பான வணக்கம் மட்டுமே.',
     name: 'பெயர்', namePh: 'உங்களை எப்படி அழைக்கலாம்?',
     contact: 'உங்களைத் தொடர்புகொள்ள சிறந்த வழி எது?', contactOne: 'ஏதேனும் ஒன்று போதும்.',
@@ -66,7 +67,7 @@ export const TEXT = {
     },
   },
   te: {
-    title: 'Life Centreకు స్వాగతం!',
+    title: ['Life Centreకు', 'స్వాగతం!'],
     intro: 'మీరు వచ్చినందుకు మాకు చాలా సంతోషం. 30 సెకన్లలో ఒక హలో చెప్పండి. అనవసరమైన సందేశాలు ఉండవు, మా బృందం నుండి ఆత్మీయ పలకరింపు మాత్రమే.',
     name: 'పేరు', namePh: 'మిమ్మల్ని ఏమని పిలవాలి?',
     contact: 'మిమ్మల్ని సంప్రదించడానికి ఉత్తమ మార్గం ఏది?', contactOne: 'ఏదో ఒకటి ఇస్తే చాలు.',
@@ -88,7 +89,7 @@ export const TEXT = {
     },
   },
   th: {
-    title: 'ยินดีต้อนรับสู่ Life Centre!',
+    title: ['ยินดีต้อนรับสู่', 'Life Centre!'],
     intro: 'เราดีใจมากที่คุณมา ใช้เวลาเพียง 30 วินาทีทักทายเรา ไม่มีสแปม มีแต่คำทักทายอบอุ่นจากทีมของเรา',
     name: 'ชื่อ', namePh: 'ให้เราเรียกคุณว่าอะไรดี',
     contact: 'ติดต่อคุณทางไหนสะดวกที่สุด', contactOne: 'เลือกเพียงอย่างเดียวก็พอ',

@@ -1010,57 +1010,55 @@ body.has-install-bar[data-route='home'] .screen { padding-bottom: 206px; }
 .nc-done-title { font-size: 22px; font-weight: 700; }
 .nc-done-name { font-size: 16px; overflow-wrap: anywhere; }
 .nc-again { align-self: stretch; }
-/* ---- "Say hello": the welcome form visitors fill in themselves (warm paper, white card) ---- */
-body.nc-hello .app { background: #FFFDF8; }
-body.nc-hello .screen { padding-top: max(28px, calc(env(safe-area-inset-top) + 20px)); }
-.hello { display: flex; flex-direction: column; gap: 20px; color: #22211F; }
+/* ---- "Say hello": the welcome form visitors fill in themselves. The app's own look: sky, glass card, ink buttons ---- */
+.hello { display: flex; flex-direction: column; gap: 20px; }
 .hello:not(:lang(en)) { line-height: 1.6; }
-.hello:not(:lang(en)) h1 { font-size: 25px; letter-spacing: 0; line-height: 1.4; }
-.hello:not(:lang(en)) .nc-choice span { padding-block: 6px; line-height: 1.35; }
-.hello:is(:lang(ta), :lang(te)) .hello-tabs { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.hello:is(:lang(ta), :lang(te)) .hello-tabs .nc-choice span { font-size: 14px; }
-@media (max-width: 359px) { .hello-form { padding: 22px 16px; } .hello-form .hello-tabs .nc-choice span { font-size: 14px; } }
-.hello-langs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 28px; background: #F1EDE3; }
-.hello-langs button { min-height: 44px; padding: 0 4px; border: 0; border-radius: 22px; background: none; font-size: 15px; font-weight: 700; color: #57534A; }
-.hello-langs button[aria-pressed='true'] { background: #fff; color: #22211F; box-shadow: 0 2px 8px rgba(60, 50, 30, 0.16); }
-.hello-head { display: flex; flex-direction: column; gap: 10px; text-align: center; }
-.hello h1 { font-size: 29px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.25; text-wrap: balance; }
-.hello-head p { font-size: 16px; line-height: 1.5; color: #4A4740; text-wrap: balance; }
-.hello-form { position: relative; display: flex; flex-direction: column; gap: 26px; padding: 24px 20px; border: 1px solid #ECE6D9; border-radius: 28px; background: #fff; box-shadow: 0 10px 30px rgba(80, 65, 30, 0.08); }
+.hello-langs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 5px; border-radius: 30px; border: 1px solid rgba(255, 255, 255, 0.6); background: rgba(255, 255, 255, 0.34); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
+.hello-langs button { min-height: 44px; padding: 0 4px; border: 0; border-radius: 24px; background: none; font-size: 15px; font-weight: 700; color: var(--ink); }
+.hello-langs button[aria-pressed='true'] { background: #fff; box-shadow: 0 6px 16px rgba(30, 50, 100, 0.2); }
+.hello-head { display: flex; flex-direction: column; gap: 12px; }
+.hello-head h1 { font-size: 36px; font-weight: 500; letter-spacing: -0.04em; line-height: 1.15; color: #fff; }
+.hello-head h1 span { display: block; font-weight: 300; }
+.hello-head p { font-size: 16px; font-weight: 500; line-height: 1.5; text-wrap: pretty; }
+.hello:not(:lang(en)) h1 { font-size: 29px; letter-spacing: 0; line-height: 1.4; }
+.hello-form { position: relative; gap: 26px; padding: 22px 20px; border-radius: 30px; }
 .hello-form .nc-field { display: flex; flex-direction: column; gap: 8px; }
 .hello-form .nc-field label:not(.sr), .hello-form .nc-set legend { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 17px; font-weight: 700; line-height: 1.35; }
-.hello-form small { font-size: 14px; font-weight: 500; color: #67625A; }
+.hello-form small { font-size: 14px; font-weight: 500; color: #3F4B61; }
 .hello-form .nc-set { gap: 10px; }
-.hello-form .nc-field > input, .hello-form textarea { width: 100%; min-height: 54px; padding: 13px 16px; border: 1px solid #8D877B; border-radius: 16px; background: #fff; font: inherit; font-size: 17px; color: inherit; }
+.hello-form .nc-field > input, .hello-form textarea { width: 100%; min-height: 54px; padding: 13px 16px; border: 1px solid var(--field-edge); border-radius: 16px; background: #fff; font: inherit; font-size: 17px; color: inherit; }
 .hello-form textarea { resize: none; overflow: hidden; line-height: 1.45; }
-.hello-form ::placeholder { color: #746F65; opacity: 1; }
+.hello-form ::placeholder { color: var(--muted); opacity: 1; }
 .hello-form .nc-choice input, .hello-card input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
-.hello-form .nc-choice span { min-height: 48px; font-size: 16px; text-align: center; border-color: #B9B2A4; }
-.hello-form .nc-choice input:checked + span { background: #22211F; border-color: #22211F; }
+.hello-form .nc-choice span { min-height: 48px; text-align: center; }
+.hello:not(:lang(en)) .nc-choice span { padding-block: 6px; line-height: 1.35; }
 .hello-tabs { display: grid; grid-template-columns: 3fr 2fr; gap: 8px; }
+.hello:is(:lang(ta), :lang(te)) .hello-tabs { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.hello:is(:lang(ta), :lang(te)) .hello-tabs .nc-choice span { font-size: 14px; }
 .hello-pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .hello-pills .nc-choice span { padding: 0 18px; border-radius: 24px; }
 .hello-cards { display: flex; flex-direction: column; gap: 8px; }
 .hello-card { position: relative; display: block; cursor: pointer; }
-.hello-card span { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 16px; border: 1px solid #B9B2A4; border-radius: 18px; font-size: 16px; font-weight: 600; line-height: 1.4; }
-.hello-card span::before { content: ''; box-sizing: border-box; flex-shrink: 0; width: 22px; height: 22px; border: 2px solid #746F65; border-radius: 50%; }
-.hello-card input:checked + span { border-color: #0D70B5; background: #EEF6FC; box-shadow: inset 0 0 0 1px #0D70B5; }
-.hello-card input:checked + span::before { border: 7px solid #0D70B5; }
+.hello-card span { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 16px; border: 1px solid var(--field-edge); border-radius: 18px; background: rgba(255, 255, 255, 0.55); font-size: 16px; font-weight: 600; line-height: 1.4; }
+.hello-card span::before { content: ''; box-sizing: border-box; flex-shrink: 0; width: 22px; height: 22px; border: 2px solid var(--muted); border-radius: 50%; background: #fff; }
+.hello-card input:checked + span { border-color: var(--ink); background: #fff; box-shadow: inset 0 0 0 1px var(--ink); }
+.hello-card input:checked + span::before { border: 7px solid var(--ink); }
 .hello-card input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
 .hello-form [aria-invalid='true'] { border-color: #8F1D14 !important; }
 .hello .nc-error { font-size: 14px; }
-.hello-form .cr-submit { width: 100%; margin: 0; background: #22211F; font-size: 18px; }
-.hello-form .cr-submit:disabled { background: #D9D4C8; color: #57534A; }
-.hello-private { display: flex; align-items: center; justify-content: center; gap: 6px; margin: -12px -8px 0; font-size: 13px; text-wrap: balance; font-weight: 600; text-align: center; color: #4A4740; }
+.hello-form .cr-submit { width: 100%; margin: 0; font-size: 17px; }
+.hello-private { display: flex; align-items: center; justify-content: center; gap: 6px; margin: -12px -8px 0; font-size: 13px; font-weight: 600; text-align: center; text-wrap: balance; }
 .hello-private svg { flex-shrink: 0; }
-.hello-consent { margin-top: -16px; font-size: 13px; line-height: 1.5; text-align: center; text-wrap: balance; color: #67625A; }
+.hello-consent { margin-top: -16px; font-size: 13px; line-height: 1.5; text-align: center; text-wrap: balance; color: #3F4B61; }
 .hello-thanks { align-items: center; gap: 18px; padding: 36px 22px 24px; text-align: center; }
-.hello-thanks h1 { max-width: 100%; overflow-wrap: anywhere; }
-.hello-thanks > p { font-size: 17px; line-height: 1.55; color: #4A4740; }
+.hello-thanks h1 { max-width: 100%; overflow-wrap: anywhere; font-size: 28px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.25; text-wrap: balance; }
+.hello:not(:lang(en)) .hello-thanks h1 { font-size: 24px; }
+.hello-thanks > p { font-size: 17px; line-height: 1.55; }
 .hello-next, .hello-again { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; padding: 8px 18px; border-radius: 28px; font-size: 16px; font-weight: 700; text-wrap: balance; }
-.hello-next { background: #22211F; color: #fff; }
-.hello-again { border: 0; background: none; color: #0A5A91; }
-.hello-thanks .hello-gift { padding: 14px 18px; border-radius: 18px; background: #FFF3D6; font-weight: 700; color: #22211F; }
+.hello-next { background: var(--ink); color: #fff; }
+.hello-again { border: 0; background: none; color: var(--blue); }
+.hello-thanks .hello-gift { padding: 14px 18px; border-radius: 18px; background: #FFE9A8; font-weight: 700; }
+@media (max-width: 359px) { .hello-form { padding: 20px 14px; } .hello-form .hello-tabs .nc-choice span { font-size: 14px; } }
 
 /* ---- Home: "New to Life Centre?" under the calendar, which opens the newcomer form ---- */
 .home-new { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; padding: 0 14px 0 22px; border-radius: 26px; font-size: 18px; font-weight: 700; color: var(--ink); }
