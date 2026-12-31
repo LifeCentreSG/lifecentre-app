@@ -49,6 +49,8 @@ describe('who has a live story', () => {
     ]);
     assert.deepEqual(flatten(groups[1]).map((p) => [p.story.id, p.pi]), [['a', 0], ['c', 0]]);
     assert.equal(circleLabel(groups[0]), 'Grace');
+    assert.equal(circleLabel({ name: 'Life Centre' }), 'Life Centre', 'the church is shown by its full name');
+    assert.equal(circleLabel({ name: 'Life Tan' }), 'Life');
   });
   it('remembers on the phone which person has been watched up to their newest story', () => {
     const g = { author: 'sam@lifecentre.sg', newest: NOW - HOUR };
