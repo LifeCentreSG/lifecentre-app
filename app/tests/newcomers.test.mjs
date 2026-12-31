@@ -1,7 +1,7 @@
 // Newcomer registration: the checks the form runs before a newcomer is sent to the sheet.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkNewcomer, sgMobile, SERVICES, HEARD, LIMITS, SELF_REGISTERED } from '../js/newcomers.js';
+import { checkNewcomer, sgMobile, SERVICES, HEARD, LIMITS, NO_USHER } from '../js/newcomers.js';
 
 const good = { name: ' Tan Mei Ling ', mobile: '9123 4567', email: '', service: 'English', firstVisit: '2026-12-27', heard: '', notes: '', consent: true, usher: 'Somchai' };
 
@@ -22,8 +22,8 @@ describe('the newcomer form', () => {
   it('accepts every service and every way of hearing about the church', () => {
     for (const service of SERVICES) for (const heard of HEARD) assert.ok(checkNewcomer({ ...good, service, heard }).fields);
   });
-  it('takes "Self-registered" in place of an usher for someone who came from Home', () => {
-    assert.equal(checkNewcomer({ ...good, usher: SELF_REGISTERED }).fields.usher, 'Self-registered');
+  it('takes "Walked in" in place of an usher for someone who came from Home', () => {
+    assert.equal(checkNewcomer({ ...good, usher: NO_USHER }).fields.usher, 'Walked in');
   });
   it('names each required field that is missing', () => {
     const { errors } = checkNewcomer({});

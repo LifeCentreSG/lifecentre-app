@@ -2,11 +2,12 @@
 // Each one is sent to the church's Apps Script project, which adds a row to the "Life Centre Newcomers" sheet.
 // Opened from a link (https://app.lifecentre.sg/newcomers), not from the tab bar.
 // The "New to Life Centre?" banner on Home opens it too (#/newcomers?from=home), for newcomers filling it in themselves:
-// there is no usher's name box then, and the sheet's Usher column says "Self-registered".
+// there is no usher's name box then, the sheet's Usher column says "Walked in", and the question about how they heard
+// of the church is put to them directly.
 import { h, fill, dateKey } from '../util.js';
 import { ic } from '../ui.js';
 import { api } from '../booking-api.js';
-import { SERVICES, HEARD, CONSENT, LIMITS, SELF_REGISTERED, checkNewcomer, savedUsher, saveUsher } from '../newcomers.js';
+import { SERVICES, HEARD, CONSENT, LIMITS, NO_USHER, checkNewcomer, savedUsher, saveUsher } from '../newcomers.js';
 
 const ORDER = ['name', 'mobile', 'email', 'service', 'firstVisit', 'heard', 'notes', 'consent', 'usher'];
 
@@ -52,7 +53,7 @@ export function render(root) {
       name: controls.name.value, mobile: controls.mobile.value, email: controls.email.value,
       service: el.querySelector('input[name="service"]:checked')?.value ?? '',
       firstVisit: controls.firstVisit.value, heard: controls.heard.value, notes: controls.notes.value,
-      consent: controls.consent.checked, usher: self ? SELF_REGISTERED : controls.usher.value,
+      consent: controls.consent.checked, usher: self ? NO_USHER : controls.usher.value,
     });
 
     function showErrors(errors) {
@@ -79,7 +80,7 @@ export function render(root) {
       showErrors(checked.errors ?? {});
       if (checked.errors) return;
       kept.firstVisit = checked.fields.firstVisit;
-      if (!self) { kept.usher = checked.fields.usher; saveUsher(kept.usher); } // an usher's saved name is never replaced by "Self-registered"
+      if (!self) { kept.usher = checked.fields.usher; saveUsher(kept.usher); } // an usher's saved name is never replaced by "Walked in"
       sending = true;
       submit.disabled = true;
       submit.textContent = 'Saving…';
@@ -101,7 +102,7 @@ export function render(root) {
       field('email', 'Email (optional)', controls.email),
       service,
       field('firstVisit', 'First visit date', controls.firstVisit),
-      field('heard', 'How they heard about Life Centre', controls.heard),
+      field('heard', self ? 'How did you hear about Life Centre?' : 'How they heard about Life Centre', controls.heard),
       field('notes', 'Notes or prayer request (optional)', controls.notes),
       h('div', { class: 'nc-field', 'data-field': 'consent' },
         h('label', { class: 'nc-consent' }, controls.consent, h('span', {}, CONSENT)),

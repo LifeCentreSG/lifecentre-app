@@ -6,7 +6,7 @@ export const HEARD = ['Friend or family', 'Social media', 'Walked in', 'Online s
 export const CONSENT = 'I agree to Life Centre contacting me and keeping these details for church follow-up.';
 export const LIMITS = { name: 100, mobile: 20, email: 254, notes: 1000, usher: 100 };
 // What the sheet's Usher column says for someone who filled the form in themselves (they came from the banner on Home).
-export const SELF_REGISTERED = 'Self-registered';
+export const NO_USHER = 'Walked in';
 
 const USHER_KEY = 'lc:v1:newcomers-usher';
 export function savedUsher() { try { return localStorage.getItem(USHER_KEY) ?? ''; } catch { return ''; } }
