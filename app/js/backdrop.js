@@ -1,5 +1,5 @@
-// The waves behind the app. Home plays the clear film; the other pages play a small copy that is already blurred. Only the one
-// on screen plays, both stop while the app is in the background, and the clear film (2.4 MB) is not fetched until Home is shown.
+// The waves behind the app. Home plays a lightly frosted film; the other pages play a small copy that is much more so. Only the one
+// on screen plays, both stop while the app is in the background, and Home's film is not fetched until Home is shown.
 // People who ask their phone for less motion or less data see a still picture instead, as does a phone that will not autoplay.
 import { h } from './util.js';
 
