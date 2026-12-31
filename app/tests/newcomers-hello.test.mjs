@@ -1,7 +1,7 @@
-// "Say hello": the checks the visitors' form runs, and that both languages have the same words.
+// "Say hello": the checks the visitors' form runs, and that every language has the same words.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkHello, helloMobile, TEXT, VISITS, FOLLOW_UPS } from '../js/newcomers-hello.js';
+import { checkHello, helloMobile, TEXT, LANGUAGES, VISITS, FOLLOW_UPS } from '../js/newcomers-hello.js';
 
 const good = { name: ' Mei ', contactBy: 'mobile', mobile: '9123 4567', email: '', visit: '', followUp: FOLLOW_UPS[0], notes: '' };
 const today = '2026-12-31';
@@ -26,9 +26,14 @@ describe('saying hello', () => {
     assert.equal(helloMobile('+66 81 234 5678'), '+66812345678');
     for (const bad of ['', '61234567', '+65 1234', '0812345678']) assert.equal(helloMobile(bad), null, bad);
   });
-  it('has every phrase in both languages', () => {
+  it('has every phrase in every language, and tells the sheet which one was read', () => {
     const shape = (o) => Object.entries(o).map(([k, v]) => (Array.isArray(v) ? `${k}:${v.length}` : typeof v === 'object' ? [k, shape(v)] : k));
-    assert.deepEqual(shape(TEXT.th), shape(TEXT.en));
+    assert.deepEqual(Object.keys(TEXT).sort(), LANGUAGES.map((l) => l.code).sort());
+    for (const { code, sheet } of LANGUAGES) {
+      assert.deepEqual(shape(TEXT[code]), shape(TEXT.en), code);
+      assert.equal(checkHello({ ...good, language: code }, today).fields.language, sheet);
+    }
+    assert.equal(checkHello(good, today).fields.language, 'English');
     assert.equal(TEXT.en.visits.length, VISITS.length); assert.equal(TEXT.en.followUps.length, FOLLOW_UPS.length);
   });
 });

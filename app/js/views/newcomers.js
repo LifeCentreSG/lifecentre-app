@@ -1,11 +1,11 @@
 // "Say hello": the short welcome form visitors fill in themselves, from the poster's QR code (app.lifecentre.sg/newcomers)
-// or the "New to Life Centre?" banner on Home. Nobody signs in. English or Thai.
+// or the "New to Life Centre?" banner on Home. Nobody signs in. Opens in English; the other languages are in LANGUAGES.
 // Ushers registering other people keep their own form at app.lifecentre.sg/newcomers?usher (js/views/newcomers-usher.js).
 // Both are sent to the church's Apps Script project, which adds a row to the "Life Centre Newcomers" sheet.
 import { h, fill, icon, dateKey } from '../util.js';
 import { ic } from '../ui.js';
 import { api } from '../booking-api.js';
-import { TEXT, VISITS, FOLLOW_UPS, NO_FOLLOW_UP, HELLO_LIMITS, NEXT_STEP, checkHello } from '../newcomers-hello.js';
+import { TEXT, LANGUAGES, VISITS, FOLLOW_UPS, NO_FOLLOW_UP, HELLO_LIMITS, NEXT_STEP, checkHello } from '../newcomers-hello.js';
 
 const lock = () => icon('<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>');
 const forUshers = () => [location.search, location.hash.split('?')[1] ?? ''].some((q) => new URLSearchParams(q).has('usher'));
@@ -14,26 +14,26 @@ export async function render(root, params) {
   if (forUshers()) return (await import('./newcomers-usher.js')).render(root, params);
 
   const blank = () => ({ name: '', contactBy: 'mobile', mobile: '', email: '', visit: '', followUp: FOLLOW_UPS[0], chose: false, notes: '' });
-  let lang = /^th\b/i.test(navigator.language ?? '') ? 'th' : 'en';
+  let lang = LANGUAGES[0].code;
   let state = blank();
   let sentTo = null; // set once sent: { name, quiet }
   let sending = false;
 
   document.body.classList.add('nc-hello');
   const page = h('div', { class: 'hello' });
-  fill(root, h('div', { class: 'hello-bar', 'aria-hidden': 'true' }), page);
+  fill(root, page);
 
   function draw(focus) {
     const t = TEXT[lang];
     page.lang = lang;
-    const langs = h('div', { class: 'hello-langs', role: 'group', 'aria-label': 'Language / ภาษา' },
-      [['en', 'English'], ['th', 'ภาษาไทย']].map(([code, label]) => h('button', {
+    const langs = h('div', { class: 'hello-langs', role: 'group', 'aria-label': 'Language' },
+      LANGUAGES.map(({ code, label }) => h('button', {
         type: 'button', lang: code, 'data-lang': code, 'aria-pressed': String(code === lang),
         onclick: () => { if (code === lang || sending) return; lang = code; draw(`[data-lang="${code}"]`); },
       }, label)));
     fill(page, langs, sentTo ? thanks(t) : [
       h('header', { class: 'hello-head' },
-        h('h1', { id: 'page-title', tabindex: '-1' }, t.title, t.titleExtra ? h('span', { lang: 'th' }, h('span', { class: 'sr' }, ' '), h('i', { 'aria-hidden': 'true' }, '· '), t.titleExtra) : null),
+        h('h1', { id: 'page-title', tabindex: '-1' }, t.title),
         h('p', {}, t.intro)),
       form(t)]);
     if (focus) page.querySelector(focus)?.focus({ preventScroll: true });
