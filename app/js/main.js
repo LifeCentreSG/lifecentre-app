@@ -4,6 +4,7 @@ import { onSession, startSession, isOnStaffList } from './session.js';
 import { data } from './firebase.js';
 import { showLaunchPopup } from './popup.js';
 import { watchInstall, launchPopupSettled } from './install.js';
+import { startBackdrop } from './backdrop.js';
 
 watchInstall(); // before anything else: the browser may offer its install prompt at any moment
 
@@ -65,6 +66,7 @@ function showFifthTab(session) {
 }
 onSession(showFifthTab);
 setTimeout(startSession, 0); // after the first screen is drawn
+setTimeout(startBackdrop, 0); // the waves; a still picture shows until they play
 
 // The service worker keeps the app shell (never data) so the app opens offline and can be added to the home screen.
 // Not registered against the local emulators, so tests and development always see the files as they are (add &sw to try it).
