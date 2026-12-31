@@ -17,6 +17,7 @@ import { groupByAuthor } from '../stories.js';
 import { load, STORIES_SEEN } from '../local.js';
 import { PROFILE_KEY, cleanProfile } from '../profile.js';
 import { startInstallBar } from '../install.js';
+import { createPinboard } from '../pinboard.js';
 
 const COLW = 100;    // every day column is 100px wide, so a wider screen simply shows more days
 const TOTAL = 553;   // 26 weeks back and the year ahead, drawn only a few columns at a time
@@ -138,6 +139,8 @@ export function render(root) {
     h('span', { class: 'home-new-text' }, 'New to Life Centre?'),
     h('span', { class: 'home-new-go', 'aria-hidden': 'true' }, ic('right', 20, 2.4)));
 
+  const pinboard = createPinboard();
+
   root.append(
     h('header', { class: 'greeting' },
       h('div', { class: 'top-row' }, h('a', { class: 'round-btn', href: '#/notifications', 'aria-label': 'Notifications' }, ic('bell', 20)), avatar),
@@ -150,6 +153,7 @@ export function render(root) {
     bannerBox,
     calEl,
     newcomerLink,
+    pinboard.el,
     note);
   enableDragScroll(days, 'x');
 
@@ -377,6 +381,7 @@ export function render(root) {
     clearTimeout(timer);
     clearTimeout(greetTimer);
     closeSheet?.();
+    pinboard.stop();
     stopSession();
     stopMember();
     document.removeEventListener('keydown', onKey);
