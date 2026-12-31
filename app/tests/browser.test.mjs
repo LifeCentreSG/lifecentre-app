@@ -2395,7 +2395,7 @@ describe('the verse of the day in Bible versions', () => {
     await waitVerse(page, 'NIV');
     assert.deepEqual(await verseCard(page), {
       chip: 'NIV', text: 'For God so loved the world that he gave his one and only Son.', reference: 'John 3:16',
-      notice: 'Copyright © 2011 by Biblica. Used with permission. Copyright notice', link: ['Biblica', 'https://www.biblica.com/'], notes: ['Or *his only begotten Son*'],
+      notice: 'Copyright © 2011 by Biblica. Used with permission. Notice', link: ['Biblica', 'https://www.biblica.com/'], notes: ['Or *his only begotten Son*'],
     });
     assert.equal((await text(page, '.verse-card')).match(/John 3:16/g).length, 1, 'the reference appears once');
     assert.doesNotMatch(await text(page, '.verse-card'), /·/, 'no "reference · translation" line');
@@ -2646,7 +2646,7 @@ describe('the verse of the day in Bible versions', () => {
       const { page, context } = await open('#/', { setup: (p) => p.evaluateOnNewDocument((v) => localStorage.setItem('lc:v1:bible-version', v), String(id)) });
       await waitVerse(page, abbr);
       const card = await verseCard(page);
-      assert.deepEqual([card.notice, card.link], ['Copyright © 2020 by The Lockman Foundation. Used with permission. Copyright notice', ['The Lockman Foundation', 'https://www.lockman.org/']], abbr);
+      assert.deepEqual([card.notice, card.link], ['Copyright © 2020 by The Lockman Foundation. Used with permission. Notice', ['The Lockman Foundation', 'https://www.lockman.org/']], abbr);
       await context.close();
     }
   });
@@ -2665,7 +2665,7 @@ describe('the verse of the day in Bible versions', () => {
     assert.ok(style.notice < style.cite && style.notice >= 11, `notice ${style.notice}px, reference ${style.cite}px`);
     assert.ok(style.noticeLum > style.citeLum, 'lighter grey than the reference');
     assert.ok(style.link);
-    assert.equal(await page.$eval('.verse-notice', (n) => n.innerText.trim()), 'Copyright © 2011 by Biblica. Used with permission. Copyright notice');
+    assert.equal(await page.$eval('.verse-notice', (n) => n.innerText.trim()), 'Copyright © 2011 by Biblica. Used with permission. Notice');
     const full = () => page.$eval('.notice-full', (n) => (n.checkVisibility() ? n.textContent : null));
     assert.equal(await full(), null, 'the full notice is closed at first');
     await page.click('.notice-more');
@@ -2683,7 +2683,7 @@ describe('the verse of the day in Bible versions', () => {
     const { page, context } = await open('#/', { setup: (p) => p.evaluateOnNewDocument(() => localStorage.setItem('lc:v1:bible-version', '1392')) });
     await waitVerse(page, 'CCBT');
     const card = await verseCard(page);
-    assert.deepEqual([card.text, card.reference, card.notice, card.link], ['神愛世人，甚至將他的獨生子賜給他們。', '約翰福音 3:16', 'Copyright © by Biblica. Used with permission. Copyright notice', ['Biblica', 'https://www.biblica.com/']]);
+    assert.deepEqual([card.text, card.reference, card.notice, card.link], ['神愛世人，甚至將他的獨生子賜給他們。', '約翰福音 3:16', 'Copyright © by Biblica. Used with permission. Notice', ['Biblica', 'https://www.biblica.com/']]);
     assert.equal(await page.$eval('.notice-full', (n) => n.textContent), 'Chinese notice © Biblica, Inc.');
     assert.equal(await page.$eval('.verse-card blockquote', (b) => b.lang), 'zh-Hant');
     await context.close();
@@ -2694,7 +2694,7 @@ describe('the verse of the day in Bible versions', () => {
     const { page, context } = await open('#/', { setup: (p) => p.evaluateOnNewDocument(() => localStorage.setItem('lc:v1:bible-version', '2692')) });
     await waitVerse(page, 'NASB 2020');
     const card = await verseCard(page);
-    assert.deepEqual([card.notice, card.link], ['Copyright © 2020 by The Lockman Foundation. Used with permission. Copyright notice', ['The Lockman Foundation', 'https://www.lockman.org/']]);
+    assert.deepEqual([card.notice, card.link], ['Copyright © 2020 by The Lockman Foundation. Used with permission. Notice', ['The Lockman Foundation', 'https://www.lockman.org/']]);
     await pickVersion(page, 'web', 206);
     await waitVerse(page, 'WEB');
     const web = await verseCard(page);
@@ -3929,7 +3929,7 @@ describe('The daily verse flow', () => {
       notice: d.querySelector('.dv-notice .notice-line').textContent, full: d.querySelector('.dv-notice .notice-full').textContent, link: d.querySelector('.dv-notice a').href, font: parseFloat(getComputedStyle(d.querySelector('blockquote')).fontSize),
       chapter: !!d.querySelector('.dv-btn'), tabbar: getComputedStyle(document.querySelector('.tabbar')).display,
     }));
-    assert.deepEqual(shown, { text: 'For God so loved the world that he gave his one and only Son.', ref: 'John 3:16', chip: 'NIV', notice: 'Copyright © 2011 by Biblica. Used with permission. Copyright notice', full: NIV_NOTICE, link: 'https://www.biblica.com/', font: shown.font, chapter: false, tabbar: 'none' });
+    assert.deepEqual(shown, { text: 'For God so loved the world that he gave his one and only Son.', ref: 'John 3:16', chip: 'NIV', notice: 'Copyright © 2011 by Biblica. Used with permission. Notice', full: NIV_NOTICE, link: 'https://www.biblica.com/', font: shown.font, chapter: false, tabbar: 'none' });
     assert.ok(shown.font >= 30, `the verse is large (${shown.font}px)`);
     assert.doesNotMatch(await page.$eval('.dv', (d) => d.innerText), /swipe|scroll|tap /i, 'no how-to hints');
     assert.deepEqual(await dailySaved(page), { read: [TODAY], done: [] }, 'opening the verse counts a verse read, not yet a devotion');
