@@ -8,7 +8,7 @@ import { load, save, WATCH_RESUME, WATCH_SOUND } from '../local.js';
 import { sampleVideos } from '../sample-data.js';
 import { data } from '../firebase.js';
 import { onSession } from '../session.js';
-import { parseYouTube, thumbnailUrl, loadYouTubeApi } from '../youtube.js';
+import { parseYouTube, thumbnailUrl, loadYouTubeApi, showsOwnPlayButton } from '../youtube.js';
 
 const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const DRAG_PX = 70; // how far a mouse drag must go to change video
@@ -29,6 +29,7 @@ export function render(root) {
   let wasPlaying = true;
   let player = null; // YouTube's player for the video on screen
   let playerFor = null;
+  let playerReady = false;
   let seekTo = 0;
   let resumeText = '';
   let alive = true;
@@ -90,7 +91,8 @@ export function render(root) {
     desc.textContent = v.desc || '';
     desc.hidden = !v.desc;
     caption.textContent = v.sample ? 'Sample videos' : '';
-    pause.classList.toggle('on', !playing);
+    // One play button at most: YouTube's own on a phone, ours otherwise, none over a video that could not be loaded.
+    pause.classList.toggle('on', !playing && !(playerReady && showsOwnPlayButton()) && !feed.children[idx]?.querySelector('.wt-fail'));
     paintBar();
     paintTop();
   }
@@ -99,7 +101,7 @@ export function render(root) {
   // YouTube's player, mounted on the slide on screen only, with its own controls hidden: taps and drags reach the feed.
   function unmountPlayer() {
     try { player?.destroy?.(); } catch { /* already gone */ }
-    player = null; playerFor = null;
+    player = null; playerFor = null; playerReady = false;
     for (const gone of feed.querySelectorAll('.wt-yt, .wt-fail')) gone.remove();
   }
   function applySound() {
@@ -130,13 +132,14 @@ export function render(root) {
           onReady: () => {
             if (!alive || playerFor !== v.id) return;
             if (seekTo > 0) { player.seekTo(seekTo, true); seekTo = 0; }
-            applySound(); applyPlaying();
+            playerReady = true;
+            applySound(); applyPlaying(); paint();
           },
           onStateChange: (e) => { if (e.data === 0 && alive && playerFor === v.id) { player.seekTo(0, true); applyPlaying(); } },
-          onError: () => { if (alive && playerFor === v.id) failSlide(slide, v); },
+          onError: () => { if (alive && playerFor === v.id) { playerReady = false; failSlide(slide, v); paint(); } },
         },
       });
-    }).catch(() => { if (alive && playerFor === v.id) { mount.remove(); failSlide(slide, v); } });
+    }).catch(() => { if (alive && playerFor === v.id) { mount.remove(); failSlide(slide, v); paint(); } });
   }
 
   function goto(i) {
