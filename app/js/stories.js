@@ -53,7 +53,8 @@ export const markSeen = (seen, group) => ({ ...(seen ?? {}), [group.author]: Mat
 // Every part of every story of one person, in watching order.
 export const flatten = (group) => group.stories.flatMap((story, si) => story.parts.map((part, pi) => ({ story, si, part, pi })));
 
-export const circleLabel = (group) => firstName(group.name) || group.name;
+// Under a circle: a person's first name; the church's own account in full ("Life Centre", never just "Life").
+export const circleLabel = (group) => (/^life centre\b/i.test(group.name) ? group.name : firstName(group.name) || group.name);
 export const timeAgo = (ms, now = Date.now()) => { const m = Math.max(1, Math.round((now - ms) / 60000)); return m < 60 ? `${m}m` : `${Math.round(m / 60)}h`; };
 export const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
