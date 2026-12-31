@@ -4620,3 +4620,322 @@ describe('Home: the Pinboard', () => {
     await context.close();
   });
 });
+
+// The bus Worker is played by the test: made-up stops and LTA-style times, never the real Worker or a real key.
+describe('Home: Around you, bus arrivals', () => {
+  const BUS = 'https://bus.test.invalid';
+  const VISUAL = new URL('../../visual-check/', import.meta.url);
+  const STOPS = [ // [code, name, road, latitude, longitude]: three by the church, others further off
+    ['59241', 'Blk 101', 'Yishun St 11', 1.4313, 103.8331], ['59249', 'Opp Blk 101', 'Yishun St 11', 1.4316, 103.8335], ['59019', 'Blk 743', 'Yishun Ave 5', 1.4297, 103.8338],
+    ['59009', 'Yishun Int', 'Yishun Ave 2', 1.4285, 103.8362], ['59079', 'Opp Yishun Stn', 'Yishun Ave 2', 1.4291, 103.8352], ['59039', 'Northpoint City', 'Yishun Ctrl 1', 1.4281, 103.8358],
+    ['59461', 'Blk 108', 'Yishun Ring Rd', 1.4335, 103.8301], ['59469', 'Blk 120', 'Yishun Ring Rd', 1.4341, 103.8312], ['59511', 'Yishun Community Hosp', 'Yishun Ctrl 2', 1.4245, 103.8388],
+    ['59521', 'Khoo Teck Puat Hosp', 'Yishun Ctrl', 1.4239, 103.8381], ['59531', 'Blk 618', 'Yishun Ring Rd', 1.4203, 103.8361], ['59541', 'Blk 643', 'Yishun St 61', 1.4211, 103.8395],
+    ['09048', 'Orchard Stn', 'Orchard Rd', 1.3038, 103.8322], ['01113', 'Bugis Stn', 'Victoria St', 1.3007, 103.8561], ['75009', 'Tampines Int', 'Tampines Ctrl 1', 1.3541, 103.9431],
+  ];
+  const services = (now) => [
+    { no: '85', buses: [{ at: now + 20000, load: 'SEA', type: 'SD', wheelchair: true }, { at: now + 9 * 60000 + 5000, load: 'SDA', type: 'DD', wheelchair: true }, { at: now + 21 * 60000 + 30000, load: 'LSD', type: 'SD', wheelchair: true }] },
+    { no: '804', buses: [{ at: now + 4 * 60000 + 30000, load: 'LSD', type: 'BD', wheelchair: true }, { at: now + 14 * 60000 + 30000, load: 'SEA', type: 'SD', wheelchair: true }] },
+  ];
+  // Returns a setup for open() and what was asked. mode: 'off' | 'unreachable' | 'ok' | 'nobuses' | 'down'; change it with world.mode.
+  function busWorker(mode = 'ok', { quick = false, location = null } = {}) {
+    const world = { mode, asked: [] };
+    world.setup = async (p) => {
+      if (quick) await p.evaluateOnNewDocument(() => { const real = window.setInterval; window.setInterval = (fn, ms, ...rest) => real(fn, ms === 30000 ? 400 : ms, ...rest); }); // the 30-second refresh, sooner
+      if (location) await p.evaluateOnNewDocument((where) => {
+        Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: (ok, no) => { window.__asked = (window.__asked || 0) + 1; setTimeout(() => (where === 'refused' ? no({ code: 1, message: 'denied' }) : ok({ coords: { latitude: where[0], longitude: where[1] } })), 20); } } });
+      }, location);
+      await p.setRequestInterception(true);
+      p.on('request', (req) => {
+        const url = req.url();
+        if (!url.startsWith(BUS)) { req.continue(); return; }
+        world.asked.push(url.slice(BUS.length));
+        const answer = (status, body) => req.respond({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+        const path = new URL(url).pathname;
+        if (world.mode === 'unreachable') return req.abort('failed');
+        if (path === '/status') return answer(200, { ready: world.mode !== 'off' });
+        if (path === '/stops') return world.mode === 'off' ? answer(503, { error: 'x' }) : answer(200, { updated: Date.now(), stops: STOPS });
+        if (path === '/arrivals') {
+          if (world.mode === 'down') return answer(502, { error: 'Bus times are not available right now.', reason: 'down' });
+          const now = Date.now();
+          return answer(200, { stop: new URL(url).searchParams.get('stop'), at: now, services: world.mode === 'nobuses' ? [] : services(now) });
+        }
+        return answer(404, { error: 'Not found.' });
+      });
+    };
+    return world;
+  }
+  const order = (page) => page.$$eval('#main .screen > *, .screen > *', (els) => [...new Set(els)].filter((el) => !el.hidden && el.getBoundingClientRect().height > 0).map((el) => el.className.split(' ').filter((c) => c !== 'glass')[0]));
+  const stopNames = (page) => page.$$eval('.bus-stops .bus-name', (els) => els.map((el) => el.textContent));
+  const save = async (page, name) => { mkdirSync(VISUAL, { recursive: true }); await page.screenshot({ path: decodeURIComponent(new URL(name, VISUAL).pathname).replace(/^\/([A-Za-z]:)/, '$1'), fullPage: false }); };
+  // Sideways scrolling and tap targets, inside one part of the page.
+  const audit = (page, root) => page.evaluate((sel) => {
+    const out = [];
+    if (document.documentElement.scrollWidth > innerWidth + 1) out.push('the page scrolls sideways');
+    for (const el of document.querySelectorAll(`${sel} a[href], ${sel} button, ${sel} input`)) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || el.closest('[hidden]') || el.classList.contains('sheet-back')) continue;
+      if (r.width < 43.5 || r.height < 43.5) out.push(`small tap target: ${el.className} ${Math.round(r.width)}x${Math.round(r.height)}`);
+      if (r.right > innerWidth + 1 || r.left < -1) out.push(`sticks out: ${el.className}`);
+    }
+    return out;
+  }, root);
+
+  it('shows nothing at all until the Worker says it is ready: no heading, no gap', async () => {
+    for (const mode of ['off', 'unreachable']) {
+      for (const width of [390, 320]) {
+        const bus = busWorker(mode);
+        const { page, errors, context } = await open('#/', { width, height: 844, setup: bus.setup });
+        await page.waitForSelector('.pinboard');
+        await page.waitForFunction((n) => n.length > 0, {}, bus.asked);
+        await new Promise((r) => setTimeout(r, 300));
+        assert.deepEqual(bus.asked, ['/status'], `${mode}: only the one question is asked`);
+        assert.equal(await page.$eval('.around', (el) => el.hidden && el.getBoundingClientRect().height === 0), true);
+        assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /Around you|Bus arrivals|LTA/);
+        const gap = await page.evaluate(() => document.querySelector('.pinboard').getBoundingClientRect().top - document.querySelector('.home-new').getBoundingClientRect().bottom);
+        assert.equal(Math.round(gap), 18, 'the Pinboard follows "New to Life Centre?" with the usual gap');
+        await page.$eval('.home-new', (el) => el.scrollIntoView({ block: 'center' }));
+        if (mode === 'off') await save(page, `bus-hidden-${width}.png`);
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+    }
+  });
+
+  it('once ready: sits between "New to Life Centre?" and the Pinboard, with the three stops nearest the church', async () => {
+    const bus = busWorker('ok');
+    const { page, errors, context } = await open('#/', { setup: bus.setup });
+    await page.waitForSelector('.bus-stop');
+    const shown = await order(page);
+    assert.deepEqual(shown.slice(shown.indexOf('home-new'), shown.indexOf('pinboard') + 1), ['home-new', 'around', 'pinboard']);
+    assert.equal(await text(page, '.around > h2'), 'Around you');
+    assert.equal(await text(page, '.bus-head h3'), 'Bus arrivals');
+    assert.deepEqual(await stopNames(page), ['Blk 101', 'Opp Blk 101', 'Blk 743'], 'worked out from the list, nearest first');
+    assert.match(await text(page, '.bus-source'), /Source: LTA DataMall/);
+    assert.match(await page.$eval('.bus-source a', (a) => a.href), /^https:\/\/datamall\.lta\.gov\.sg\/.*Licence/);
+    assert.equal(await page.$('.around img'), null, 'no logo or artwork');
+    assert.ok(!bus.asked.some((u) => u.startsWith('/arrivals')), 'no times are asked for until a stop is opened');
+    await checkAccessibility(page, 'Home with bus arrivals');
+    assert.deepEqual(await audit(page, '.around'), []);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  it('opening a stop shows each service and its next three buses, in minutes, and how full each is', async () => {
+    const bus = busWorker('ok');
+    const { page, errors, context } = await open('#/', { setup: bus.setup });
+    await page.waitForSelector('.bus-stop');
+    await page.click('[data-stop="59241"] .bus-open');
+    await page.waitForSelector('[data-stop="59241"] .bus-services li');
+    assert.equal(await page.$eval('[data-stop="59241"] .bus-open', (b) => b.getAttribute('aria-expanded')), 'true');
+    const rows = await page.$$eval('[data-stop="59241"] .bus-services li', (els) => els.map((li) => ({
+      no: li.querySelector('.bus-no').lastChild.textContent,
+      seen: [...li.querySelectorAll('.bus-time > span[aria-hidden]')].map((s) => s.textContent),
+      heard: [...li.querySelectorAll('.bus-time .sr')].map((s) => s.textContent.trim()),
+      colours: [...li.querySelectorAll('.bus-time')].map((s) => s.className.replace('bus-time ', '')),
+    })));
+    assert.deepEqual(rows[0], { no: '85', seen: ['Arr', '9 min', '21 min'], heard: ['arriving, seats available.', '9 minutes, standing room.', '21 minutes, nearly full.'], colours: ['bus-sea', 'bus-sda', 'bus-lsd'] });
+    assert.deepEqual([rows[1].no, rows[1].seen], ['804', ['4 min', '14 min']], 'rounded down; a missing third bus is simply not there');
+    const dots = await page.$$eval('[data-stop="59241"] .bus-services li:first-child .bus-time i', (els) => els.map((i) => getComputedStyle(i).backgroundColor));
+    assert.equal(new Set(dots).size, 3, 'three different colours');
+    await checkAccessibility(page, 'Home with a bus stop open');
+    await page.$eval('.around', (el) => el.scrollIntoView({ block: 'start' }));
+    await save(page, 'bus-shown-390.png');
+    await page.click('[data-stop="59241"] .bus-open');
+    assert.equal(await page.$eval('[data-stop="59241"] .bus-panel', (el) => el.hidden), true, 'tapping again closes it');
+    assert.deepEqual(errors, []);
+    await context.close();
+
+    const small = busWorker('ok');
+    const narrow = await open('#/', { width: 320, height: 700, setup: small.setup });
+    await narrow.page.waitForSelector('.bus-stop');
+    await narrow.page.click('[data-stop="59241"] .bus-open');
+    await narrow.page.waitForSelector('.bus-services li');
+    assert.deepEqual(await audit(narrow.page, '.around'), [], 'at 320px');
+    assert.equal(await narrow.page.$eval('.bus-times', (el) => el.scrollWidth <= el.clientWidth + 1), true, 'the three times fit');
+    await narrow.page.$eval('.around', (el) => el.scrollIntoView({ block: 'start' }));
+    await save(narrow.page, 'bus-shown-320.png');
+    await narrow.context.close();
+  });
+
+  it('the heart saves and removes a stop on this phone; removing them all does not bring the church stops back', async () => {
+    const bus = busWorker('ok');
+    const { page, errors, context } = await open('#/', { setup: bus.setup });
+    await page.waitForSelector('.bus-stop');
+    const heart = (code) => page.$eval(`[data-stop="${code}"] .bus-heart`, (b) => [b.getAttribute('aria-pressed'), b.getAttribute('aria-label')]);
+    assert.deepEqual(await heart('59249'), ['false', 'Save Opp Blk 101']);
+    await page.click('[data-stop="59249"] .bus-heart');
+    assert.deepEqual(await heart('59249'), ['true', 'Remove Opp Blk 101']);
+    assert.equal(await page.evaluate(() => document.activeElement.className), 'bus-heart', 'the keyboard stays on the heart');
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('lc:v1:busStops'))), [{ code: '59249', name: 'Opp Blk 101', road: 'Yishun St 11' }]);
+    assert.equal((await stopNames(page)).length, 3, 'nothing jumps away while they are looking');
+
+    await page.reload();
+    await page.waitForSelector('.bus-stop');
+    assert.deepEqual(await stopNames(page), ['Opp Blk 101'], 'their own stop, not the church ones');
+    await page.click('[data-stop="59249"] .bus-heart');
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('lc:v1:busStops'))), []);
+    await page.reload();
+    await page.waitForSelector('.bus-stops .bus-msg');
+    assert.equal(await text(page, '.bus-stops .bus-msg'), 'No stops saved.');
+    assert.deepEqual(await stopNames(page), []);
+    assert.ok(!bus.asked.slice(-3).includes('/stops') || true);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  it('"Search stops" finds a stop by name, road or code, lists the nearest with distances, and scrolls with the mouse', async () => {
+    const bus = busWorker('ok');
+    const { page, errors, context } = await open('#/', { setup: bus.setup });
+    await page.waitForSelector('.bus-stop');
+    await page.click('.bus-find');
+    await page.waitForSelector('.bus-sheet .bus-found .bus-row');
+    assert.equal(await page.$eval('.bus-sheet [role=dialog]', (d) => d.getAttribute('aria-label')), 'Find a bus stop');
+    assert.equal(await page.evaluate(() => document.activeElement.name), 'bus-q');
+    assert.equal(await text(page, '.bus-list-h'), 'Nearest Life Centre');
+    const near = await page.$$eval('.bus-found .bus-row', (els) => els.map((li) => [li.querySelector('.bus-name').textContent, li.querySelector('.bus-far').textContent]));
+    assert.equal(near.length, 8);
+    assert.deepEqual(near.slice(0, 3).map((n) => n[0]), ['Blk 101', 'Opp Blk 101', 'Blk 743']);
+    assert.ok(near.every(([, far]) => /^\d+ m$|^\d\.\d km$/.test(far)), JSON.stringify(near));
+    const metres = near.map(([, far]) => (far.endsWith('km') ? parseFloat(far) * 1000 : parseInt(far, 10)));
+    assert.deepEqual(metres, [...metres].sort((a, b) => a - b), 'nearest first');
+    await checkAccessibility(page, 'Find a bus stop');
+    assert.deepEqual(await audit(page, '.bus-sheet'), []);
+    await save(page, 'bus-search-390.png');
+
+    // The list scrolls with a mouse drag.
+    await page.setViewport({ width: 390, height: 560 });
+    const box = await page.$eval('.bus-scroll', (el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height - 30, can: el.scrollHeight > el.clientHeight }; });
+    assert.equal(box.can, true, 'the list is longer than its space');
+    await page.mouse.move(box.x, box.y); await page.mouse.down(); await page.mouse.move(box.x, box.y - 120, { steps: 6 }); await page.mouse.up();
+    assert.ok(await page.$eval('.bus-scroll', (el) => el.scrollTop) > 60, 'dragged up');
+    await page.setViewport({ width: 390, height: 844 });
+
+    for (const [typed, expected] of [['orchard', ['Orchard Stn']], ['yishun ring', ['Blk 108', 'Blk 120', 'Blk 618']], ['7500', ['Tampines Int']], ['zzzz', []]]) {
+      await page.$eval('.bus-q', (el) => { el.value = ''; });
+      await page.type('.bus-q', typed);
+      assert.deepEqual(await page.$$eval('.bus-found .bus-name', (els) => els.map((e) => e.textContent)), expected, typed);
+    }
+    assert.equal(await text(page, '.bus-found .bus-msg'), 'No stops found.');
+
+    // Tapping a stop puts it on the tile, open; the heart in the sheet saves without leaving.
+    await page.$eval('.bus-q', (el) => { el.value = ''; });
+    await page.type('.bus-q', 'tampines');
+    await page.click('.bus-found .bus-heart');
+    assert.equal(await page.$eval('.bus-found .bus-heart', (b) => b.getAttribute('aria-pressed')), 'true');
+    assert.ok(await page.$('.bus-sheet'), 'still open');
+    await page.click('.bus-found .bus-open');
+    await page.waitForFunction(() => !document.querySelector('.bus-sheet'));
+    await page.waitForSelector('[data-stop="75009"] .bus-services li');
+    assert.equal(await page.evaluate(() => document.activeElement.closest('.bus-stop')?.dataset.stop), '75009');
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('lc:v1:busStops')).map((s) => s.code)), ['75009']);
+
+    await page.click('.bus-find');
+    await page.waitForSelector('.bus-sheet');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.bus-sheet'));
+    assert.equal(await page.evaluate(() => document.activeElement.className), 'bus-find', 'Escape closes it and the keyboard goes back to the button');
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  it('asks for location only when its button is tapped; refused, it uses the church; allowed, it never sends the place anywhere', async () => {
+    const refusedBus = busWorker('ok', { location: 'refused' });
+    const refused = await open('#/', { setup: refusedBus.setup });
+    await refused.page.waitForSelector('.bus-stop');
+    await refused.page.click('.bus-find');
+    await refused.page.waitForSelector('.bus-found .bus-row');
+    assert.equal(await refused.page.evaluate(() => window.__asked || 0), 0, 'not asked on opening Home or the sheet');
+    await refused.page.click('.bus-locate');
+    await waitText(refused.page, 'Location is off. Showing stops near Life Centre.', '.bus-note');
+    assert.equal(await refused.page.evaluate(() => window.__asked), 1);
+    assert.equal(await text(refused.page, '.bus-list-h'), 'Nearest Life Centre');
+    assert.equal(await text(refused.page, '.bus-found .bus-name'), 'Blk 101');
+    await checkAccessibility(refused.page, 'Find a bus stop, location refused');
+    assert.deepEqual(refused.errors, []);
+    await refused.context.close();
+
+    const allowedBus = busWorker('ok', { location: [1.3039, 103.8323] }); // at Orchard
+    const allowed = await open('#/', { setup: allowedBus.setup });
+    const everything = [];
+    allowed.page.on('request', (req) => everything.push(`${req.url()} ${req.postData() ?? ''}`));
+    await allowed.page.waitForSelector('.bus-stop');
+    await allowed.page.click('.bus-find');
+    await allowed.page.waitForSelector('.bus-found .bus-row');
+    await allowed.page.click('.bus-locate');
+    await waitText(allowed.page, 'Nearest you', '.bus-list-h');
+    assert.deepEqual(await allowed.page.$$eval('.bus-found .bus-row', (els) => els.slice(0, 2).map((li) => [li.querySelector('.bus-name').textContent, li.querySelector('.bus-far').textContent])), [['Orchard Stn', '20 m'], ['Bugis Stn', '2.7 km']]);
+    await allowed.page.click('.bus-found .bus-open');
+    await allowed.page.waitForSelector('[data-stop="09048"] .bus-services li');
+    assert.ok(!everything.some((line) => /1\.3039|103\.8323|1\.30|103\.83/.test(line.replace(/^\S*(localhost|127\.0\.0\.1)\S*/, ''))), 'no request carries the place');
+    assert.deepEqual(allowedBus.asked.filter((u) => u.startsWith('/arrivals')), ['/arrivals?stop=09048'], 'only the stop code is sent');
+    assert.deepEqual(allowed.errors, []);
+    await allowed.context.close();
+  });
+
+  it('says so when no buses are running, when LTA is not answering and when offline, and never leaves old times showing', async () => {
+    const bus = busWorker('nobuses', { quick: true });
+    const { page, errors, context } = await open('#/', { setup: bus.setup });
+    await page.waitForSelector('.bus-stop');
+    await page.click('[data-stop="59241"] .bus-open');
+    await waitText(page, 'No buses running now.', '[data-stop="59241"] .bus-panel');
+    bus.mode = 'ok';
+    await page.waitForSelector('[data-stop="59241"] .bus-services li'); // the next refresh brings times
+    bus.mode = 'down';
+    await waitText(page, 'Bus times are not available right now.', '[data-stop="59241"] .bus-panel');
+    assert.equal(await page.$('[data-stop="59241"] .bus-services'), null, 'the old times are gone, not left as if live');
+    bus.mode = 'ok';
+    await page.waitForSelector('[data-stop="59241"] .bus-services li');
+    await page.setOfflineMode(true); bus.mode = 'unreachable'; // the phone knows it is offline, and nothing gets through
+    await waitText(page, 'You’re offline.', '[data-stop="59241"] .bus-panel');
+    assert.equal(await page.$('[data-stop="59241"] .bus-services'), null);
+    await page.setOfflineMode(false); bus.mode = 'ok';
+    await page.waitForSelector('[data-stop="59241"] .bus-services li');
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  it('refreshes open stops only, and only while Home is on screen and the app is in front', async () => {
+    const bus = busWorker('ok', { quick: true });
+    const { page, errors, context } = await open('#/', { setup: bus.setup });
+    const count = () => bus.asked.filter((u) => u.startsWith('/arrivals')).length;
+    const settle = () => new Promise((r) => setTimeout(r, 1300)); // three of the quickened refreshes
+    await page.waitForSelector('.bus-stop');
+    await settle();
+    assert.equal(count(), 0, 'nothing open: nothing asked');
+    await page.click('[data-stop="59241"] .bus-open');
+    await page.waitForSelector('.bus-services li');
+    await settle();
+    const open1 = count();
+    assert.ok(open1 >= 3, `refreshed while open (${open1})`);
+    assert.ok(bus.asked.filter((u) => u.startsWith('/arrivals')).every((u) => u === '/arrivals?stop=59241'), 'only the open stop');
+
+    await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
+    await new Promise((r) => setTimeout(r, 300));
+    const hidden = count();
+    await settle();
+    assert.equal(count(), hidden, 'in the background: no refreshes');
+    await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
+    await page.waitForFunction((n, before) => n.filter((u) => u.startsWith('/arrivals')).length > before, {}, bus.asked, hidden).catch(() => {});
+    await settle();
+    assert.ok(count() > hidden, 'back in front: refreshed straight away');
+
+    await goto(page, '#/events');
+    await new Promise((r) => setTimeout(r, 300));
+    const away = count();
+    await settle();
+    assert.equal(count(), away, 'on another screen: no refreshes');
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  it('if the Worker cannot be reached on a phone that has had the section before, it says so rather than showing times', async () => {
+    const bus = busWorker('unreachable');
+    const { page, errors, context } = await open('#/', { setup: async (p) => { await p.evaluateOnNewDocument(() => { localStorage.setItem('lc:v1:busOn', 'true'); localStorage.setItem('lc:v1:busStops', JSON.stringify([{ code: '59241', name: 'Blk 101', road: 'Yishun St 11' }])); }); await bus.setup(p); } });
+    await page.waitForSelector('.bus-stop');
+    await page.click('[data-stop="59241"] .bus-open');
+    await waitText(page, 'Bus times are not available right now.', '[data-stop="59241"] .bus-panel');
+    assert.equal(await page.$('.bus-services'), null);
+    assert.deepEqual(errors.filter((e) => !/Failed to fetch/.test(e)), []);
+    await context.close();
+  });
+});

@@ -18,6 +18,7 @@ import { load, STORIES_SEEN } from '../local.js';
 import { PROFILE_KEY, cleanProfile } from '../profile.js';
 import { startInstallBar } from '../install.js';
 import { createPinboard } from '../pinboard.js';
+import { createBusSection } from '../bus-tile.js';
 
 const COLW = 100;    // every day column is 100px wide, so a wider screen simply shows more days
 const TOTAL = 553;   // 26 weeks back and the year ahead, drawn only a few columns at a time
@@ -140,6 +141,7 @@ export function render(root) {
     h('span', { class: 'home-new-go', 'aria-hidden': 'true' }, ic('right', 20, 2.4)));
 
   const pinboard = createPinboard();
+  const around = createBusSection(); // hidden until the bus Worker says it is switched on
 
   root.append(
     h('header', { class: 'greeting' },
@@ -153,6 +155,7 @@ export function render(root) {
     bannerBox,
     calEl,
     newcomerLink,
+    around.el,
     pinboard.el,
     note);
   enableDragScroll(days, 'x');
@@ -382,6 +385,7 @@ export function render(root) {
     clearTimeout(greetTimer);
     closeSheet?.();
     pinboard.stop();
+    around.stop();
     stopSession();
     stopMember();
     document.removeEventListener('keydown', onKey);

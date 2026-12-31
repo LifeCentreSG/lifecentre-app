@@ -1,0 +1,20 @@
+# The bus arrivals Worker (see src/index.js and SETUP.md). Deployed from the repository root with:
+#   npx wrangler@4 deploy --config cloudflare/bus/wrangler.toml
+# One secret, LTA_ACCOUNT_KEY, added in the Cloudflare dashboard (never here). Until it is there the Worker answers
+# "Waiting for the LTA key" and the app keeps its bus section hidden.
+name = "lifecentre-bus"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+keep_vars = true # a deploy never removes what was added in the dashboard
+
+[triggers]
+crons = ["0 19 * * 6"] # Sunday 3 am in Singapore: refresh the list of bus stops
+
+# The church's existing bucket; this Worker only reads and writes the one file bus/stops.json in it.
+[[r2_buckets]]
+binding = "UPLOADS"
+bucket_name = "lifecentre-uploads"
+
+[vars]
+ALLOWED_ORIGINS = "https://icathia.com,https://app.lifecentre.sg,https://lifecentresg.github.io,http://localhost:5173,http://localhost:8000" # the same app addresses as the uploads Worker
