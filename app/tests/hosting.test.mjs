@@ -52,6 +52,7 @@ describe('the built site', () => {
     assert.ok(!existsSync(join(out, 'tests')), 'tests are not published');
     assert.ok(!readdirSync(out).some((f) => /\.dc\.html$/.test(f)), 'the design prototype pages are not part of the app');
     assert.match(readFileSync(join(out, 'app/index.html'), 'utf8'), /location\.replace\('\.\.\/' \+ location\.search \+ location\.hash\)/);
+    assert.match(readFileSync(join(out, 'newcomers/index.html'), 'utf8'), /location\.replace\('\.\.\/' \+ location\.search \+ '#\/newcomers'\)/);
   });
   it('carries the CNAME file only when the repository has one, and then it names app.lifecentre.sg', () => {
     const inRepo = existsSync(new URL('CNAME', REPO));

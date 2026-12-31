@@ -32,6 +32,7 @@ startRouter({
     { path: '/announcements', redirect: '/notifications' }, // church notices live in Notifications now
     { path: '/giving', name: 'giving', title: 'Giving', load: () => import('./views/giving.js') },
     { path: '/watch', name: 'watch', title: 'Watch', load: () => import('./views/watch.js') },
+    { path: '/newcomers', name: 'newcomers', title: 'Newcomers', load: () => import('./views/newcomers.js') }, // opened from a link, not from the tab bar
     { path: '/contact', name: 'contact', title: 'Contact us', load: () => import('./views/contact.js') },
     { path: '/booking', name: 'booking', title: 'Book a space', load: () => import('./views/booking.js') },
     { path: '/staff', name: 'staff', title: 'Staff', load: () => import('./views/staff.js') },
