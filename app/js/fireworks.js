@@ -43,18 +43,18 @@ export function word(text, scale = 2) {
 
 // The show: when each shell opens (ms), where (across and down, as a share of the sky), its shape, colour and how long it holds.
 export const SHOW = [
-  { at: 520, x: 0.2, y: 0.2, shape: [...star(9), ...star(4)], colors: SKY, hold: 150 },
-  { at: 900, x: 0.68, y: 0.33, shape: [...ring(11), ...ring(6)], colors: PINK, hold: 150 },
-  { at: 1300, x: 0.45, y: 0.13, shape: rays(11), colors: GOLD, hold: 50 },
+  { at: 520, x: 0.8, y: 0.46, shape: [...star(9), ...star(4)], colors: SKY, hold: 150 },
+  { at: 900, x: 0.52, y: 0.36, shape: [...ring(11), ...ring(6)], colors: PINK, hold: 150 },
+  { at: 1300, x: 0.84, y: 0.17, shape: rays(11), colors: GOLD, hold: 50 },
   { at: 2000, year: true, colors: YEAR_COLORS, hold: 2700 },
-  { at: 2400, x: 0.14, y: 0.16, shape: [...ring(8), ...ring(4)], colors: MINT, hold: 150 },
-  { at: 2900, x: 0.56, y: 0.15, shape: [...star(10), ...star(5)], colors: FLAME, hold: 150 },
-  { at: 3500, x: 0.22, y: 0.66, shape: rays(9), colors: VIOLET, hold: 50 },
-  { at: 3900, x: 0.36, y: 0.17, shape: [...ring(10), ...rays(6)], colors: SKY, hold: 150 },
-  { at: 4700, x: 0.7, y: 0.17, shape: [...star(9), ...star(4)], colors: MINT, hold: 150 },
+  { at: 2400, x: 0.64, y: 0.52, shape: [...ring(8), ...ring(4)], colors: MINT, hold: 150 },
+  { at: 2900, x: 0.88, y: 0.34, shape: [...star(10), ...star(5)], colors: FLAME, hold: 150 },
+  { at: 3500, x: 0.5, y: 0.62, shape: rays(9), colors: VIOLET, hold: 50 },
+  { at: 3900, x: 0.72, y: 0.38, shape: [...ring(10), ...rays(6)], colors: SKY, hold: 150 },
+  { at: 4700, x: 0.87, y: 0.56, shape: [...star(9), ...star(4)], colors: MINT, hold: 150 },
   { at: 5900, x: 0.78, y: 0.34, shape: [...star(11), ...star(5)], colors: PINK, hold: 150 },
-  { at: 6150, x: 0.3, y: 0.24, shape: [...ring(12), ...rays(7)], colors: GOLD, hold: 150 },
-  { at: 6450, x: 0.58, y: 0.6, shape: [...ring(9), ...star(6)], colors: VIOLET, hold: 150 },
+  { at: 6150, x: 0.5, y: 0.42, shape: [...ring(12), ...rays(7)], colors: GOLD, hold: 150 },
+  { at: 6450, x: 0.24, y: 0.24, shape: [...ring(9), ...star(6)], colors: VIOLET, hold: 150 },
 ];
 export const SHOW_MS = Math.max(...SHOW.map((s) => s.at + OPEN_MS + s.hold + FADE_MS));
 
@@ -71,6 +71,15 @@ function mix(colors, k) {
 const params = new URLSearchParams(globalThis.location?.search ?? '');
 const ON = !params.has('emulator') || params.has('fireworks');
 
+// Where the year goes: the top left, beside the bell. Nothing is ever written there, whoever is signed in and whatever is under the greeting.
+export function yearPlace(root = document.querySelector('.bg')) {
+  const edge = root.getBoundingClientRect();
+  const bell = document.querySelector('.greeting .round-btn')?.getBoundingClientRect();
+  const words = document.querySelector('.greeting .hello')?.getBoundingClientRect();
+  const cell = Math.min(5, ((bell ? bell.left - edge.left : edge.width - 126) - 32) / 46);
+  return { cell, x: 20 + 23 * cell, y: (words ? words.top - edge.top : 106) - 12 - 7 * cell };
+}
+
 export function startFireworks({ root = document.querySelector('.bg'), now = Date.now() } = {}) {
   if (!root || !ON || !inSeason(now) || document.body.dataset.route !== 'home' || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
   const canvas = h('canvas', { class: 'bg-fireworks', 'aria-hidden': 'true' });
@@ -82,13 +91,6 @@ export function startFireworks({ root = document.querySelector('.bg'), now = Dat
   const ctx = canvas.getContext('2d');
   ctx.scale(ratio, ratio);
 
-  // The year goes on the right, beside the date: under the name and above the first card, whatever is between them.
-  function yearPlace() {
-    const top = root.getBoundingClientRect().top;
-    const date = document.querySelector('.greeting .date')?.getBoundingClientRect();
-    const cell = Math.max(3, Math.min(5, Math.floor((width - 130) / 46)));
-    return { cell, x: width - 20 - 23 * cell, y: (date ? date.top - top : 200) + 8 + 7 * cell };
-  }
   const shells = SHOW.map((s) => ({ ...s, ...(s.year ? { shape: word(YEAR) } : { cell: CELL, x: s.x * width, y: s.y * height }), sparks: null }));
 
   // A spark is a small square with a soft glow of its own colour. Each colour is painted once and then stamped, which is quick.
@@ -112,7 +114,7 @@ export function startFireworks({ root = document.querySelector('.bg'), now = Dat
   const spark = (color, x, y, side, alpha) => { const w = side / 0.44; ctx.globalAlpha = alpha; ctx.drawImage(stamp(color), x - w / 2, y - w / 2, w, w); };
 
   function prepare(shell) {
-    if (shell.year) Object.assign(shell, yearPlace());
+    if (shell.year) Object.assign(shell, yearPlace(root));
     const far = Math.max(...shell.shape.map(([x, y]) => Math.hypot(x, y)));
     shell.sparks = shell.shape.map(([x, y]) => {
       const reach = Math.hypot(x, y) / far;
