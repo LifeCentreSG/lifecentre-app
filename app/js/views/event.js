@@ -168,7 +168,7 @@ export function render(root, { id }) {
         h('p', { class: 'when-line' }, when),
         h('div', { class: 'pills' }, chips.map((c) => h('span', { class: 'pill-chip' }, c)))),
       h('div', { class: 'acts' },
-        regUrl ? h('a', { class: 'act reg', href: regUrl, target: '_blank', rel: 'noopener' }, ic('ticket', 20), h('span', {}, 'Register')) : null,
+        regUrl ? h('a', { class: 'act reg', href: regUrl, target: '_blank', rel: 'noopener' }, ic('ticket', 20), h('span', {}, ev.registerLabel || 'Register')) : null,
         h('button', { type: 'button', class: 'act', onclick: () => openSheet('contact') }, ic('mail', 20), h('span', {}, 'Contact')),
         moreBtn, menu),
       h('section', { class: 'blk', 'aria-labelledby': 'loc-h' },

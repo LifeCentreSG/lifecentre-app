@@ -8,7 +8,7 @@ import { load, save, WATCH_RESUME, WATCH_SOUND } from '../local.js';
 import { sampleVideos } from '../sample-data.js';
 import { data } from '../firebase.js';
 import { onSession } from '../session.js';
-import { parseYouTube, thumbnailUrl, loadYouTubeApi, showsOwnPlayButton } from '../youtube.js';
+import { parseYouTube, thumbnailUrl, watchUrl, loadYouTubeApi, showsOwnPlayButton } from '../youtube.js';
 
 const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const DRAG_PX = 70; // how far a mouse drag must go to change video
@@ -45,6 +45,9 @@ export function render(root) {
   const title = h('div', { class: 'wt-title' });
   const desc = h('div', { class: 'wt-desc' });
   const caption = h('div', { class: 'wt-caption' });
+  // Goes on with this video on YouTube, from the same second, and pauses it here.
+  const onYouTubeText = h('span');
+  const onYouTube = h('a', { class: 'wt-onyt lg', target: '_blank', rel: 'noopener', onclick: () => { paintOnYouTube(true); if (playing) { playing = false; applyPlaying(); paint(); } } }, onYouTubeText, ic('out', 18, 2.2));
   const barFill = h('div', { class: 'wt-bar-fill' });
   const bar = h('div', { class: 'wt-bar', role: 'progressbar', 'aria-label': 'Video progress', 'aria-valuemin': '0' }, barFill);
   const soundBtn = h('button', { type: 'button', class: 'wt-sound', onclick: () => { sound = !sound; save(WATCH_SOUND, sound); applySound(); paintSound(); } });
@@ -58,6 +61,14 @@ export function render(root) {
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isYouTube = (v) => v?.src === 'youtube';
 
+  function paintOnYouTube(now = false) {
+    const v = cur();
+    onYouTube.hidden = !isYouTube(v) || Boolean(feed.children[idx]?.querySelector('.wt-fail')); // that message has its own link
+    if (onYouTube.hidden) return;
+    const at = now && playerReady ? Math.floor(player?.getCurrentTime?.() || t) : t;
+    onYouTube.href = watchUrl(v.videoId, at);
+    onYouTubeText.textContent = at > 2 ? 'Continue on YouTube' : 'Watch on YouTube';
+  }
   function paintBar() {
     const v = cur();
     if (!v) return;
@@ -66,6 +77,7 @@ export function render(root) {
     bar.setAttribute('aria-valuemax', String(Math.max(dur, t, 1)));
     bar.setAttribute('aria-valuenow', String(t));
     bar.setAttribute('aria-valuetext', dur ? `${fmt(t)} of ${fmt(dur)}` : fmt(t));
+    paintOnYouTube();
   }
   function paintSound() {
     soundBtn.setAttribute('aria-label', sound ? 'Mute' : 'Turn sound on');
@@ -316,7 +328,7 @@ export function render(root) {
       h('div', { class: 'wt-shade top', 'aria-hidden': 'true' }), h('div', { class: 'wt-shade bottom', 'aria-hidden': 'true' }),
       topBar, toast,
       h('div', { class: 'wt-side' }, soundBtn),
-      h('div', { class: 'wt-info' }, h('div', { class: 'wt-who' }, avatar, name, chip), title, desc),
+      h('div', { class: 'wt-info' }, h('div', { class: 'wt-who' }, avatar, name, chip), title, desc, onYouTube),
       bar, caption, announce, sheetHost));
 
   paintSound(); paintTop();
