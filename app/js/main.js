@@ -5,6 +5,7 @@ import { data } from './firebase.js';
 import { showLaunchPopup } from './popup.js';
 import { watchInstall, launchPopupSettled } from './install.js';
 import { startBackdrop } from './backdrop.js';
+import { startFireworks } from './fireworks.js';
 
 watchInstall(); // before anything else: the browser may offer its install prompt at any moment
 
@@ -43,7 +44,7 @@ startRouter({
     { path: '/profile/edit', name: 'profile-edit', tab: 'home', title: 'Edit profile', load: () => import('./views/profile-edit.js') },
     { path: '/daily', name: 'daily', tab: 'home', title: 'Verse of the day', load: () => import('./views/daily.js') },
   ],
-}).then(launchPopup); // the launch pop-up, once a day, after the first screen is drawn
+}).then(() => { startFireworks(); return launchPopup(); }); // New Year fireworks on Home, and the launch pop-up, once a day, after the first screen is drawn
 // An installed app kept open overnight gets its "first open of the day" when it comes back to the screen (shown once a day).
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !document.querySelector('.pu-layer')) launchPopup(); });
 

@@ -5222,3 +5222,41 @@ describe('Home: the map of bus stops', () => {
     await context.close();
   });
 });
+
+describe('Home: New Year fireworks', () => {
+  const on = (date, motion) => async (page) => {
+    await page.evaluateOnNewDocument((start) => { const real = Date.now; const shift = start - real(); Date.now = () => real() + shift; }, Date.parse(`${date}T12:00:00+08:00`));
+    if (motion) await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  };
+  const visit = async (date, { hash = '#/', motion } = {}) => {
+    const view = await open('#/giving', { setup: on(date, motion) });
+    await view.page.goto(`${base.replace('?emulator', '?emulator&fireworks')}${hash}`);
+    await view.page.waitForSelector('#page-title');
+    return view;
+  };
+  const LAYER = '.bg-fireworks';
+
+  it('play behind the page on every refresh of Home, never catch a tap, and go when the page changes', async () => {
+    const { page, errors, context } = await visit('2027-01-05');
+    await page.waitForSelector(LAYER);
+    assert.equal(await page.$eval(LAYER, (c) => c.getAttribute('aria-hidden')), 'true');
+    assert.equal(await page.evaluate(() => document.elementFromPoint(200, 130).closest('.bg')), null);
+    await page.waitForFunction((s) => { const c = document.querySelector(s); return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v) => v); }, {}, LAYER);
+    await page.reload();
+    await page.waitForSelector(LAYER);
+    await goto(page, '#/events');
+    await page.waitForFunction((s) => !document.querySelector(s), {}, LAYER);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  it('stay away after 15 January, on other pages, and for people who asked for less motion', async () => {
+    for (const [date, options] of [['2027-01-16'], ['2027-01-05', { hash: '#/giving' }], ['2027-01-05', { motion: true }]]) {
+      const { page, errors, context } = await visit(date, options);
+      await new Promise((resolve) => { setTimeout(resolve, 700); });
+      assert.equal(await page.$(LAYER), null, `${date} ${JSON.stringify(options)}`);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  });
+});
