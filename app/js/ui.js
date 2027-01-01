@@ -79,7 +79,7 @@ export function coverEl(ev, { height, radius, fontSize, width = '100%' }) {
   const c = coverOf(ev);
   const el = h('span', { class: 'cover' }, c.label);
   el.style.cssText = `width:${width};height:${height}px;border-radius:${radius}px;padding:${Math.round(height / 9)}px;font-size:${fontSize}px`;
-  if (c.photo) { el.style.backgroundImage = `url("${c.photo}")`; el.classList.add('photo'); }
+  if (ev.slide) { el.style.backgroundImage = `url("${ev.slide}")`; el.classList.add('photo', 'slide'); el.textContent = ''; } else if (c.photo) { el.style.backgroundImage = `url("${c.photo}")`; el.classList.add('photo'); }
   else el.style.backgroundImage = `linear-gradient(135deg, ${c.from} 0%, ${c.to} 100%)`;
   return el;
 }
@@ -94,7 +94,7 @@ export function hostDot(ev, size = 20, fontSize = 8.5) {
 
 // ---- Dates ----
 
-export const eventTime = (ev) => formatClock(minutesOfDay(ev.start));
+export const eventTime = (ev) => ev.timeText ?? formatClock(minutesOfDay(ev.start));
 export const eventPlace = (ev) => siteName(ev.location, ev.place);
 
 // "Tomorrow" / "Today" / "17 October", with the weekday: ["Tomorrow", "Friday"].

@@ -32,6 +32,7 @@ export const NOTIF_SETTINGS = 'notifSettings';
 export const NOTIF_READ = 'notifRead';
 export const EVENT_DRAFT = 'eventDraft';
 export const EVENTS_VIEW = 'eventsView';
+export const EVENTS_LAYOUT = 'eventsLayout'; // 'list' when the member chose the list instead of the stack of cards
 export const WATCH_RESUME = 'watchResume'; // { id, t }: the video and second the member stopped at
 export const WATCH_SOUND = 'watchSound'; // true when the member turned sound on
 export const POPUP_SEEN = 'popupSeen'; // { id, day }: the launch pop-up already shown on this phone today
