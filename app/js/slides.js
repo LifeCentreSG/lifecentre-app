@@ -11,7 +11,7 @@ const SLIDES = [
   { id: 'praise-and-prayer', title: '10 Hour Praise and Prayer', type: 'prayer', on: '2027-01-01', from: '19:00', to: '05:00', when: 'Fri 1 Jan · 7pm to 5am', time: '7pm to 5am', location: 'yishun', description: 'Come and be blessed: praise, pray together and experience His presence.' },
   { id: 'online-prayer', title: 'Online Prayer Meetings', type: 'prayer', times: [[DAILY, '05:00', '06:00'], [[1, 2, 3, 4, 5], '19:55', '21:00']], when: 'Mon to Sat · 5am and 7.55pm', time: '5am and 7.55pm', location: 'other', place: 'On Zoom', description: `Monday in English. Tuesday to Saturday in Tamil and English.\n\nMorning prayer is 5am to 6am and evening prayer is 7.55pm to 9pm. No prayer meetings on Saturday evenings.\n\nFor the Zoom link: ${ASK}` },
   { id: 'igen-exercise', title: 'iGen Exercise for Seniors', type: 'special', kind: 'exercise', times: [[[3], '11:00', '12:00']], when: 'Every Wednesday · 11am', time: '11am', location: 'yishun', description: 'Come and stay active together.' },
-  { id: 'secret-agent-carnival', title: 'Secret Agent Carnival', type: 'kids', on: '2027-01-09', from: '12:45', to: '16:00', when: 'Sat 9 Jan · 12.45pm to 4pm', time: '12.45pm to 4pm', location: 'other', place: 'Tengah Community Club', registerUrl: 'https://youth-teenchallenge.netlify.app/volunteer', description: 'A carnival for children aged 5 to 12, at 119 Plantation Crescent, Singapore 690119.\n\nVolunteers wanted: tap Register to sign up.' },
+  { id: 'secret-agent-carnival', title: 'Secret Agent Carnival', type: 'kids', on: '2027-01-09', from: '12:45', to: '16:00', when: 'Sat 9 Jan · 12.45pm to 4pm', time: '12.45pm to 4pm', location: 'other', place: 'Tengah Community Club', registerUrl: 'https://youth-teenchallenge.netlify.app/volunteer', registerLabel: 'Volunteer', banner: 'images/events/secret-agent-carnival-banner.jpg', description: 'A carnival for children aged 5 to 12, at 119 Plantation Crescent, Singapore 690119.\n\nVolunteers wanted: tap Volunteer to sign up.' },
   { id: 'river-zin', title: 'River Zin Fellowship', type: 'cell', kind: 'fellowship', on: '2027-01-16', from: '15:00', to: '17:00', when: 'Sat 16 Jan · 3pm', time: '3pm', location: 'other', place: 'Address on request', description: `With Holy Communion.\n\nFor the address: ${ASK}` },
   { id: 'malayalam-fellowship', title: 'Malayalam Fellowship', type: 'cell', kind: 'fellowship', on: '2027-01-16', from: '00:00', to: '23:59', when: 'Sat 16 Jan · Time to be announced', time: 'Time to be announced', open: true, location: 'other', place: 'Venue to be announced', description: 'Every third Saturday of the month.' },
   { id: 'home-prayer', title: 'Home Prayer Fellowship', type: 'cell', kind: 'fellowship', on: '2027-01-22', from: '19:30', to: '21:30', when: 'Fri 22 Jan · 7.30pm', time: '7.30pm', location: 'other', place: 'Venue to be announced', description: 'Would you like to open your home for prayer? Please contact us.' },
@@ -40,9 +40,11 @@ export function slideEvents(now = Date.now()) {
   return SLIDES.map((s) => {
     const at = next(s, now);
     if (!at) return null;
-    return { id: `slide-${s.id}`, title: s.title, ...at, type: s.type, kind: s.kind, when: s.when, timeText: s.time, open: !!s.open, soon: !!s.soon, location: s.location, place: s.place, host: 'Life Centre', registerUrl: s.registerUrl, description: s.description, published: true, slide: `images/events/${s.id}.jpg` };
+    return { id: `slide-${s.id}`, title: s.title, ...at, type: s.type, kind: s.kind, when: s.when, timeText: s.time, open: !!s.open, soon: !!s.soon, location: s.location, place: s.place, host: 'Life Centre', registerUrl: s.registerUrl, registerLabel: s.registerLabel, banner: s.banner, description: s.description, published: true, slide: `images/events/${s.id}.jpg` };
   }).filter(Boolean).sort((a, b) => a.soon - b.soon || a.start - b.start);
 }
+// The slide shown as Home's "Coming up" banner, while nothing is pinned.
+export const bannerSlide = (now) => (SLIDES_ON ? slideEvents(now).find((e) => e.banner) ?? null : null);
 export const slideEvent = (id, now) => slideEvents(now).find((e) => e.id === id) ?? null;
 
 // The automated tests bring their own events, so there the slides are only added on request (?slides).

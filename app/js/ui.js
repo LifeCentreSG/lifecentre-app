@@ -35,6 +35,7 @@ const PATHS = {
   cap: '<path d="M5 4h14M12 20V8M7 13l5-5 5 5"/>',
   updown: '<path d="M8 9l4-4 4 4M8 15l4 4 4-4"/>',
   timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
+  out: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   play: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>',
   megaphone: '<path d="M3 10v4a1 1 0 0 0 1 1h2.4L16.5 19.5V4.5L6.4 9H4a1 1 0 0 0-1 1z"/><path d="M7.6 15.6l1.3 4.1a1 1 0 0 0 .95.7h1.1a1 1 0 0 0 .95-1.3L10.9 17.6"/><path d="M19.6 8.4l2-1.1M19.8 12h2.4M19.6 15.6l2 1.1"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
