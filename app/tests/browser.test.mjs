@@ -64,7 +64,7 @@ beforeEach(async () => {
 });
 
 // Each test gets its own browser profile, so sign-in state and saved content never leak between tests.
-async function open(hash = '#/', { width = 390, height = 844, setup } = {}) {
+async function open(hash = '#/', { width = 390, height = 844, setup, cards } = {}) {
   const context = await browser.createBrowserContext();
   await context.overridePermissions(new URL(base).origin, ['clipboard-read', 'clipboard-write']);
   const page = await context.newPage();
@@ -72,8 +72,9 @@ async function open(hash = '#/', { width = 390, height = 844, setup } = {}) {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => d.accept());
   await page.setViewport({ width, height, deviceScaleFactor: Number(process.env.SHOT_DPR) || 1 }); // SHOT_DPR=2 for sharper review screenshots
+  if (!cards) await page.evaluateOnNewDocument(() => { if (localStorage.getItem('lc:v1:eventsLayout') === null) localStorage.setItem('lc:v1:eventsLayout', '"list"'); }); // most tests read Events as a list
   if (setup) await setup(page);
-  await page.goto(base + hash);
+  await page.goto((cards === 'slides' ? base.replace('?emulator', '?emulator&slides') : base) + hash);
   await page.waitForSelector('#page-title');
   return { page, errors, context };
 }
@@ -83,7 +84,16 @@ const shotEl = async (page, selector, name) => { if (!SHOTS) return; await (awai
 const text = (page, selector) => page.$eval(selector, (el) => el.textContent);
 // innerText follows the page's CSS (a badge shown in capitals reads as capitals), so compare ignoring case.
 const waitText = (page, needle, selector = 'body') => page.waitForFunction((n, s) => document.querySelector(s)?.innerText.toLowerCase().includes(n.toLowerCase()), { timeout: 15000 }, needle, selector);
-const goto = async (page, hash) => { await page.evaluate((h) => { location.hash = h; }, hash); await page.waitForSelector('#page-title'); };
+// The page being left stays on screen for a moment while it fades, so wait for the new page's own title.
+const goto = async (page, hash) => {
+  await page.evaluate((h) => {
+    if (location.hash === `#${h.replace(/^#/, '')}`) return;
+    document.querySelector('#page-title')?.setAttribute('data-leaving', '');
+    location.hash = h;
+  }, hash);
+  await page.waitForSelector('#page-title:not([data-leaving])');
+};
+const settled = (page) => page.waitForFunction(() => !document.querySelector('.page-in, .page-out'));
 const pageTitle = (page) => page.$eval('#page-title', (e) => e.textContent);
 const waitTitle = (page, title) => page.waitForFunction((t) => document.querySelector('#page-title')?.textContent === t, { timeout: 15000 }, title);
 // What the fifth tab says and which icon is actually showing (a label can change while the wrong icon stays).
@@ -96,6 +106,7 @@ const fifthTab = (page) => page.$eval('#tab-fifth', (a) => {
 });
 
 async function checkAccessibility(page, label) {
+  await settled(page); // words are faint on purpose while a page comes into focus
   await page.addScriptTag({ path: AXE });
   const { violations } = await page.evaluate(() => axe.run(document));
   assert.deepEqual(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`), [], `${label} has accessibility problems`);
@@ -247,6 +258,45 @@ describe('the bottom bar', () => {
     assert.equal(await page.$eval('.tab[aria-current="page"]', (a) => a.dataset.route), 'events');
     await context.close();
   });
+  it('brings the next page into focus: the old one fades, the new one is blurred for a moment, then everything is clear', async () => {
+    const { page, errors, context } = await open('#/');
+    assert.equal(await page.$('.page-in'), null, 'the app opens without it');
+    await page.evaluate(() => {
+      window.__seen = [];
+      new MutationObserver(() => window.__seen.push([document.querySelector('#main').className, document.body.dataset.route])).observe(document.querySelector('#main'), { attributes: true, attributeFilter: ['class'] });
+    });
+    await page.click('.tab[data-route="giving"]');
+    await waitTitle(page, 'Giving via PayNow');
+    assert.equal(await page.$eval('#main > :first-child', (el) => getComputedStyle(el).animationName), 'page-focus');
+    await settled(page);
+    const seen = await page.evaluate(() => window.__seen);
+    assert.deepEqual(seen.find(([c]) => c.includes('page-out'))?.[1], 'home', 'the old page keeps its own look while it fades');
+    assert.ok(seen.some(([c, r]) => c.includes('page-in') && r === 'giving'));
+    assert.deepEqual(await page.$eval('#main > :first-child', (el) => [getComputedStyle(el).opacity, getComputedStyle(el).filter]), ['1', 'none']);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+  it('changes pages at once for people who ask for less motion, and when only the day or the location changes', async () => {
+    const { page, context } = await open('#/events/location/tuas');
+    const watch = () => page.evaluate(() => { window.__moved = false; window.__mo?.disconnect(); window.__mo = new MutationObserver(() => { if (/page-(in|out)/.test(document.querySelector('#main').className)) window.__moved = true; }); window.__mo.observe(document.querySelector('#main'), { attributes: true }); });
+    await watch();
+    await goto(page, '/events/location/kranji');
+    assert.equal(await page.evaluate(() => window.__moved), false);
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    await goto(page, '/giving');
+    assert.equal(await page.evaluate(() => window.__moved), false);
+    await context.close();
+  });
+  it('shows the last page asked for when tabs are tapped quickly', async () => {
+    const { page, errors, context } = await open('#/');
+    await page.evaluate(() => { for (const r of ['events', 'giving', 'contact', 'events', 'giving']) document.querySelector(`.tab[data-route="${r}"]`).click(); });
+    await waitTitle(page, 'Giving via PayNow');
+    await settled(page);
+    assert.equal(await page.$eval('.tab[aria-current="page"]', (a) => a.dataset.route), 'giving');
+    assert.equal(await page.$$eval('#page-title', (t) => t.length), 1);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
   it('sends the old Announcements address to Notifications', async () => {
     const { page, context } = await open('#/announcements');
     await waitTitle(page, 'Notifications');
@@ -348,6 +398,89 @@ describe('Events: Upcoming', () => {
     const { page, context } = await open('#/events');
     await page.waitForSelector('.ev-row');
     await checkAccessibility(page, 'Events (Upcoming)');
+    await context.close();
+  });
+});
+
+describe('Events: the stack of cards', () => {
+  const front = (page) => page.$eval('.es-card[data-front] .es-title', (e) => e.textContent);
+  const waitFront = (page, t) => page.waitForFunction((x) => document.querySelector('.es-card[data-front] .es-title')?.textContent === x, { timeout: 8000 }, t);
+  const rest = () => new Promise((r) => { setTimeout(r, 1500); });
+  it('opens as a stack, pinned first; pulling, the wheel, the keys and a tap behind move it, and the front card opens', async () => {
+    const { page, errors, context } = await open('#/events', { cards: true });
+    await waitFront(page, 'Empower Conference 2027');
+    assert.deepEqual(await page.$$eval('.es-title', (els) => els.map((e) => e.textContent)), ['Empower Conference 2027', 'Cell group night', 'Sample lunch', 'Youth night']);
+    await rest();
+    const box = await (await page.$('.es-stage')).boundingBox();
+    await page.mouse.move(190, box.y + box.height - 100);
+    await page.mouse.down();
+    await page.mouse.move(190, box.y + box.height + 40, { steps: 8 });
+    await page.mouse.up();
+    await waitFront(page, 'Cell group night');
+    assert.match(page.url(), /#\/events$/, 'pulling a card does not open it');
+    await rest();
+    await page.focus('.es-card[data-front]');
+    await page.keyboard.press('ArrowDown');
+    await waitFront(page, 'Sample lunch');
+    await page.keyboard.press('ArrowUp');
+    await waitFront(page, 'Cell group night');
+    await rest();
+    const behind = await page.$$eval('.es-card', (els) => { const r = els[2].getBoundingClientRect(); return [r.x + r.width / 2, r.y + 20]; });
+    await page.mouse.click(...behind);
+    await waitFront(page, 'Sample lunch');
+    await rest();
+    await page.click('.es-card[data-front]');
+    await waitTitle(page, 'Sample lunch');
+    assert.equal(await page.$('.es-on'), null);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+  it('narrows to one kind with the pill, and switches to a list and back', async () => {
+    const { page, context } = await open('#/events', { cards: true });
+    await waitFront(page, 'Empower Conference 2027');
+    await page.click('.es-pill [data-kind="youth"]');
+    await waitFront(page, 'Youth night');
+    assert.equal((await page.$$('.es-card')).length, 1);
+    await page.click('button[aria-label="Show as a list"]');
+    await page.waitForSelector('.ev-row');
+    await page.click('button[aria-label="Show as cards"]');
+    await waitFront(page, 'Youth night');
+    await page.click('button[aria-label="Search events"]');
+    await page.type('input[type=search]', 'cell');
+    await page.waitForSelector('.ev-row');
+    await context.close();
+  });
+  it('shows the announcement slides, fits small phones, is accessible, and each slide has its page', async () => {
+    for (const [width, height] of [[390, 844], [375, 667], [320, 568]]) {
+      const { page, errors, context } = await open('#/events', { cards: 'slides', width, height });
+      await page.waitForSelector('.es-card img');
+      await page.waitForFunction(() => document.querySelectorAll('.es-card').length > 5);
+      await rest();
+      const at = await page.evaluate(() => { const b = (s) => document.querySelector(s).getBoundingClientRect(); return { card: b('.es-card[data-front]').bottom, pill: b('.es-pill').top, pillEnd: b('.es-pill').bottom, bar: b('.tabbar').top, side: document.querySelector('#main').scrollWidth - document.querySelector('#main').clientWidth }; });
+      assert.ok(at.card <= at.pill, `${width}: the card ends above the pill`);
+      if (height > 600) assert.ok(at.pillEnd <= at.bar, `${width}: the pill is above the tab bar`);
+      assert.equal(at.side, 0);
+      await shot(page, `events-stack-${width}`);
+      await checkAccessibility(page, `Events stack ${width}`);
+      if (width === 390) {
+        await goto(page, '/events/slide-online-prayer');
+        await waitTitle(page, 'Online Prayer Meetings');
+        assert.doesNotMatch(await text(page, '#main'), /zoom\.us|passcode/i);
+        await page.waitForFunction(() => document.querySelector('.ev-slide').naturalWidth > 0);
+        await checkAccessibility(page, 'Slide page');
+      }
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  });
+  it('stands still for people who ask for less motion, and shows + Event to staff clear of the cards', async () => {
+    const { page, context } = await openAsStaff('/events', STAFF);
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    await page.click('button[aria-label="Show as cards"]');
+    await waitFront(page, 'Empower Conference 2027');
+    assert.match(await page.$eval('.es-card[data-front]', (e) => e.style.transform), /0(\.00)?px.*scale\(1/);
+    const clear = await page.evaluate(() => { const r = document.querySelector('.fab-pill').getBoundingClientRect(); const h = document.querySelector('.ev-head h1').getBoundingClientRect(); const t = document.querySelector('.ev-tools').getBoundingClientRect(); return r.right <= t.left && r.bottom <= document.querySelector('.seg').getBoundingClientRect().top && r.left > h.left + 100; });
+    assert.ok(clear);
     await context.close();
   });
 });
@@ -4279,7 +4412,7 @@ describe('Profile', () => {
     await page.waitForFunction(() => location.hash === '#/profile');
     assert.ok(!requests.slice(before).some((u) => u.includes('workers.dev')));
     assert.equal((await readDoc('staff', LEADER)).displayName, undefined);
-    assert.equal(await pageTitle(page), 'Leader Lee');
+    await waitTitle(page, 'Leader Lee');
     await context.close();
   });
 });
