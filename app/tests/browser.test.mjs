@@ -5250,6 +5250,25 @@ describe('Home: New Year fireworks', () => {
     await context.close();
   });
 
+  it('have the year where nothing is written, with a long name, on small phones too', async () => {
+    for (const width of [320, 390, 1280]) {
+      const { page, context } = await open('#/', { width });
+      const clash = await page.evaluate(async () => {
+        document.querySelector('.greeting .hello').textContent = 'Good afternoon';
+        document.querySelector('.greeting .name').textContent = 'Theersha';
+        const { yearPlace } = await import('./js/fireworks.js');
+        const { cell, x, y } = yearPlace();
+        const sea = document.querySelector('.bg').getBoundingClientRect();
+        const box = { left: sea.left + x - 23 * cell, right: sea.left + x + 23 * cell, top: sea.top + y - 7 * cell, bottom: sea.top + y + 7 * cell };
+        const inTheWay = [...document.querySelectorAll('.greeting .round-btn, .greeting .avatar, .greeting .hello, .greeting h1, .greeting .date, .greeting ~ *')].filter((el) => { const r = el.getBoundingClientRect(); return r.width && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top; });
+        return { names: inTheWay.map((el) => el.className), fits: box.top >= 0 && box.left >= sea.left, cell };
+      });
+      assert.deepEqual(clash.names, [], `${width} px wide`);
+      assert.ok(clash.fits && clash.cell > 3.5, JSON.stringify(clash));
+      await context.close();
+    }
+  });
+
   it('stay away after 15 January, on other pages, and for people who asked for less motion', async () => {
     for (const [date, options] of [['2027-01-16'], ['2027-01-05', { hash: '#/giving' }], ['2027-01-05', { motion: true }]]) {
       const { page, errors, context } = await visit(date, options);
