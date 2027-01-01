@@ -4,6 +4,7 @@ import { onSession } from '../session.js';
 import { h, fill, icon, safeUrl, formatClock, minutesOfDay, googleCalendarUrl, icsDataUrl } from '../util.js';
 import { TYPES, SITES, CHURCH, siteName, siteVenue, siteAddress, hexToRgba } from '../sites.js';
 import { ic, coverEl, coverOf, hostDot, eventTime, longDate } from '../ui.js';
+import { slideEvent, kindLabel } from '../slides.js';
 import { makePoster } from '../poster.js';
 
 const FACES = [['SJ', '#2459E6'], ['AR', '#D32A25'], ['KD', '#2E7D5B'], ['MT', '#9A6200'], ['PL', '#6B4FA8']];
@@ -51,7 +52,8 @@ export function render(root, { id }) {
   app.append(toast, sheetHost);
   body.append(h('p', { class: 'note', role: 'status' }, 'Loading…'));
 
-  data.getEvent(id).then(({ value: ev, source }) => {
+  const slide = id.startsWith('slide-') ? Promise.resolve({ value: slideEvent(id), source: 'live' }) : data.getEvent(id);
+  slide.then(({ value: ev, source }) => {
     if (!ev) {
       body.replaceChildren(
         h('header', { class: 'loc-top' }, h('a', { class: 'round-btn', href: '#/events', 'aria-label': 'Back to Events' }, ic('back', 20, 2.2))),
@@ -75,11 +77,11 @@ export function render(root, { id }) {
     let sheet = null; // 'contact' | 'qr' | 'calendar'
 
     const menu = h('div', { class: 'more-menu', role: 'menu', hidden: '' },
-      h('a', { role: 'menuitem', href: `#/events/${encodeURIComponent(ev.id)}/edit`, 'data-editor': '', hidden: isEditor ? null : '' }, 'Edit event', ic('edit', 18)),
-      h('span', { class: 'sep', 'aria-hidden': 'true', 'data-editor': '', hidden: isEditor ? null : '' }),
-      h('button', { type: 'button', role: 'menuitem', onclick: () => openSheet('calendar') }, 'Add to calendar', ic('calendar', 18)),
+      ev.slide ? null : h('a', { role: 'menuitem', href: `#/events/${encodeURIComponent(ev.id)}/edit`, 'data-editor': '', hidden: isEditor ? null : '' }, 'Edit event', ic('edit', 18)),
+      ev.slide ? null : h('span', { class: 'sep', 'aria-hidden': 'true', 'data-editor': '', hidden: isEditor ? null : '' }),
+      ev.open ? null : h('button', { type: 'button', role: 'menuitem', onclick: () => openSheet('calendar') }, 'Add to calendar', ic('calendar', 18)),
       h('button', { type: 'button', role: 'menuitem', onclick: shareLink }, 'Share event link', ic('link', 18)),
-      h('button', { type: 'button', role: 'menuitem', onclick: sharePoster }, 'Share event poster', ic('image', 18)),
+      ev.slide ? null : h('button', { type: 'button', role: 'menuitem', onclick: sharePoster }, 'Share event poster', ic('image', 18)),
       h('button', { type: 'button', role: 'menuitem', onclick: () => openSheet('qr') }, 'Event QR code', ic('qr', 18)));
     const moreBtn = h('button', { type: 'button', class: 'act', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => setMenu(!menuOpen) }, ic('dots', 20), h('span', {}, 'More'));
     const shareBtn = h('button', { type: 'button', class: 'round-btn', 'aria-label': 'Share event', onclick: () => setMenu(!menuOpen) }, ic('share', 20));
@@ -148,8 +150,8 @@ export function render(root, { id }) {
       close.focus();
     }
 
-    const when = `${longDate(ev.start)} · ${eventTime(ev)}${ev.end ? ` to ${formatClock(minutesOfDay(ev.end))}` : ''}`;
-    const chips = [TYPES[ev.type], siteName(ev.location, ev.place), ev.price ? `S$${ev.price}` : null, ev.requireApproval ? 'Approval needed' : null, ev.capacity ? `Capacity ${ev.capacity}` : null, ev.sample ? 'Sample' : null].filter(Boolean);
+    const when = ev.when ?? `${longDate(ev.start)} · ${eventTime(ev)}${ev.end ? ` to ${formatClock(minutesOfDay(ev.end))}` : ''}`;
+    const chips = [ev.kind ? kindLabel(ev) : TYPES[ev.type], siteName(ev.location, ev.place), ev.price ? `S$${ev.price}` : null, ev.requireApproval ? 'Approval needed' : null, ev.capacity ? `Capacity ${ev.capacity}` : null, ev.sample ? 'Sample' : null].filter(Boolean);
 
     const mapArt = h('div', { class: 'map-art', 'aria-hidden': 'true' },
       icon('<svg viewBox="0 0 350 130" width="100%" height="130" preserveAspectRatio="none" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="7" stroke-linecap="round"><path d="M-10 70 Q 120 90 240 50 T 360 70"/><path d="M130 -10 L 150 140"/><path d="M250 -10 L 235 140"/></svg>'),
@@ -159,7 +161,7 @@ export function render(root, { id }) {
 
     fill(body,
       h('div', { class: 'loc-top' }, h('a', { class: 'round-btn', href: '#/events', 'aria-label': 'Back to Events' }, ic('back', 20, 2.2)), shareBtn),
-      coverEl(ev, { height: 300, radius: 26, fontSize: 40 }),
+      ev.slide ? h('img', { class: 'ev-slide', src: ev.slide, alt: '', width: 1024, height: 576 }) : coverEl(ev, { height: 300, radius: 26, fontSize: 40 }),
       h('div', { class: 'ev-info' },
         h('h1', { id: 'page-title', tabindex: '-1' }, ev.title),
         h('div', { class: 'host-line' }, hostDot(ev, 24, 9), h('span', {}, ev.host || CHURCH.name)),

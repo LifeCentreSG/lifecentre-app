@@ -4,6 +4,7 @@ import { data } from '../firebase.js';
 import { h, dateKey, addDays, dayStart } from '../util.js';
 import { SITES, SITE_IDS, TYPES, TYPE_IDS, initials } from '../sites.js';
 import { load, toggleInList, FOLLOW_SITES } from '../local.js';
+import { withSlides } from '../slides.js';
 import { ic, coverEl, eventTime, eventHref, longDate } from '../ui.js';
 
 // The design's avatar colours, darkened just enough for the white initials to be readable (4.5:1).
@@ -87,7 +88,7 @@ export function render(root, params) {
     data.getEvents({ from: dayStart(today), to: dayStart(addDays(today, 180)), key: 'events-upcoming' }),
     data.getPinnedEvent(),
   ]).then(([{ value }, pinned]) => {
-    events = pinned.value && !value.some((e) => e.id === pinned.value.id) ? [...value, pinned.value] : value;
+    events = withSlides(pinned.value && !value.some((e) => e.id === pinned.value.id) ? [...value, pinned.value] : value, { days: 180 });
     draw();
   });
 }
