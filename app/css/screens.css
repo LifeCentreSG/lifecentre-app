@@ -1181,3 +1181,36 @@ body.has-install-bar[data-route='home'] .screen { padding-bottom: 206px; }
 .es-pill small { font-size: 11px; }
 .es-pill button[aria-pressed='true'] { background: var(--ink); color: #fff; }
 .es-fab .fab-pill { top: calc(max(52px, env(safe-area-inset-top) + 24px) + 10px); bottom: auto; right: 124px; padding: 0 14px 0 10px; font-size: 14px; height: 44px; }
+
+/* ---- Liquid glass buttons, on Home ----
+   .lg is clear glass: what is behind shows through, softened, with a bright rim and light caught along the top and bottom edges.
+   .lg-red is the same glass in red, for the one thing to do next: it glows in its own colour. */
+.lg { --rim: linear-gradient(160deg, #fff 8%, rgba(255, 255, 255, 0.35) 42%, rgba(255, 255, 255, 0.25) 60%, #fff 94%); position: relative; isolation: isolate; -webkit-tap-highlight-color: transparent; transition: scale 0.35s cubic-bezier(0.3, 1.8, 0.5, 1), transform 0.25s ease, filter 0.2s ease; }
+.app .lg { color: var(--ink); background: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(240, 244, 255, 0.34) 50%, rgba(255, 255, 255, 0.58)); -webkit-backdrop-filter: blur(7px) saturate(1.7); backdrop-filter: blur(7px) saturate(1.7);
+  box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.95), inset 0 -3px 7px rgba(255, 255, 255, 0.8), inset 0 0 12px rgba(120, 140, 190, 0.2), 0 10px 22px rgba(30, 45, 90, 0.24), 0 2px 5px rgba(30, 45, 90, 0.12); }
+.app .lg-red { --rim: linear-gradient(160deg, #FFB0CB 6%, rgba(255, 70, 130, 0.8) 40%, rgba(255, 40, 100, 0.6) 60%, #FF9FC2 94%); color: #fff; background: linear-gradient(180deg, rgba(232, 12, 56, 0.93), rgba(218, 4, 44, 0.9) 55%, rgba(232, 12, 56, 0.94));
+  box-shadow: inset 0 2px 5px rgba(255, 130, 170, 0.6), inset 0 -3px 8px rgba(255, 70, 130, 0.6), 0 10px 24px rgba(240, 10, 60, 0.42), 0 2px 6px rgba(240, 10, 60, 0.3); }
+.lg::before { content: ''; position: absolute; inset: 0; padding: 1.5px; border-radius: inherit; background: var(--rim); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
+/* New to Life Centre?: the whole panel is the red glass, and the arrows sit straight on it, lighting up one after the other. */
+.home-new.lg { border-radius: 34px; padding: 0 22px 0 26px; }
+.home-new.lg .home-new-go { width: auto; background: none; }
+.home-new-go > * { flex-shrink: 0; margin: 0 -5px; animation: lg-run 2.4s ease-in-out infinite; }
+.home-new-go > :nth-child(2) { opacity: 0.6; animation-delay: 0.18s; }
+.home-new-go > :nth-child(3) { opacity: 0.3; animation-delay: 0.36s; }
+@keyframes lg-run { 20% { opacity: 1; transform: translateX(3px); } 45% { transform: none; } }
+/* "Coming up" with a picture of its own */
+.banner-pic { min-height: 0; padding: 0; }
+.bp-img, .bp-img img { display: block; width: 100%; height: auto; }
+.bp-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 16px 20px; }
+.bp-text { min-width: 0; }
+.banner-pic h2.kicker { max-width: none; margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0; line-height: 1.4; }
+.bp-when { margin-top: 3px; font-size: 15px; font-weight: 700; line-height: 1.35; }
+.bp-where { margin-top: 1px; font-size: 13px; color: #C3D0EC; }
+.bp-go { flex-shrink: 0; display: flex; align-items: center; height: 46px; padding: 0 20px; border-radius: 23px; font-size: 15px; font-weight: 700; }
+/* Watch: go on with the video on YouTube */
+.wt-onyt { align-self: flex-start; display: flex; align-items: center; gap: 8px; height: 44px; margin-top: 4px; padding: 0 16px 0 18px; border-radius: 22px; font-size: 14px; font-weight: 700; pointer-events: auto; }
+.wt-onyt[hidden] { display: none; }
+.app .wt-onyt { --rim: linear-gradient(160deg, rgba(255, 255, 255, 0.85) 6%, rgba(255, 255, 255, 0.25) 42%, rgba(255, 255, 255, 0.2) 60%, rgba(255, 255, 255, 0.7) 94%); color: #fff; background: linear-gradient(180deg, rgba(80, 84, 96, 0.62), rgba(44, 47, 58, 0.62)); box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.28), inset 0 -3px 7px rgba(255, 255, 255, 0.14), 0 8px 20px rgba(0, 0, 0, 0.35); }
+@media (hover: hover) { .lg:hover { scale: 1.05; filter: brightness(1.06); } .home-new.lg:hover { scale: 1.015; } }
+.lg:active { scale: 0.94; filter: brightness(1.12); }
+.home-new.lg:active { scale: 0.975; }
