@@ -23,6 +23,9 @@ export function parseYouTube(input) {
   return { id, url: `https://www.youtube.com/watch?v=${id}`, short };
 }
 
+// The video on YouTube itself, from the second the member has reached. On a phone this opens the YouTube app when there is one.
+export const watchUrl = (id, seconds = 0) => `https://www.youtube.com/watch?v=${id}${seconds > 2 ? `&t=${Math.floor(seconds)}s` : ''}`;
+
 export const thumbnailUrl = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 
 let loading = null;

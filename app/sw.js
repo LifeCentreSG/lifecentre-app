@@ -2,7 +2,7 @@
 // It never touches data. Firestore, sign-in, the booking system, YouTube and anything else not listed below are left to the browser.
 // Files are fetched from the network first (so a new version shows up straight away) and fall back to the saved copy.
 // When the shell changes, raise VERSION: old copies are deleted when the new worker starts.
-const VERSION = 'v34';
+const VERSION = 'v35';
 const CACHE = `lc-shell-${VERSION}`;
 
 // Every file the app needs to open. app/tests/pwa.test.mjs fails if a file is missing from this list.
@@ -10,7 +10,7 @@ const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/app.css', 'css/screens.css', 'css/backdrop.css',
   'images/paynow-building.png', 'images/paynow-tithes.png', 'images/sea.jpg', 'images/sea-frost.jpg',
-  'images/events/praise-and-prayer.jpg', 'images/events/online-prayer.jpg', 'images/events/igen-exercise.jpg', 'images/events/secret-agent-carnival.jpg',
+  'images/events/praise-and-prayer.jpg', 'images/events/online-prayer.jpg', 'images/events/igen-exercise.jpg', 'images/events/secret-agent-carnival.jpg', 'images/events/secret-agent-carnival-banner.jpg',
   'images/events/river-zin.jpg', 'images/events/malayalam-fellowship.jpg', 'images/events/home-prayer.jpg', 'images/events/ladies-dance.jpg',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
   'js/backdrop.js', 'js/bible.js', 'js/booking-api.js', 'js/bus.js', 'js/bus-map.js', 'js/bus-tile.js', 'js/cropper.js', 'js/daily.js', 'js/giving-text.js', 'js/greeting.js', 'js/data.js', 'js/event-stack.js', 'js/slides.js', 'js/firebase.js', 'js/fireworks.js', 'js/image.js', 'js/install.js', 'js/local.js', 'js/main.js', 'js/member-signin.js', 'js/my-bookings.js', 'js/newcomers.js', 'js/newcomers-hello.js', 'js/pinboard.js', 'js/pins.js', 'js/planner.js', 'js/poster.js', 'js/profile.js',

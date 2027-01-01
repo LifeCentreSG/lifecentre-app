@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { slideEvents, SLIDE_IDS, kindsIn } from '../js/slides.js';
+import { slideEvents, SLIDE_IDS, bannerSlide, kindsIn } from '../js/slides.js';
 
 const sg = (s) => Date.parse(`${s}:00+08:00`);
 const ids = (now) => slideEvents(sg(now)).map((e) => e.id.replace('slide-', ''));
@@ -16,6 +16,10 @@ describe('announcement slides', () => {
     assert.ok(!ids('2027-01-02T05:01').includes('praise-and-prayer'));
     assert.equal(start('igen-exercise', '2027-01-06T12:30'), sg('2027-01-13T11:00'));
     assert.deepEqual(ids('2027-02-01T12:00'), ['online-prayer', 'igen-exercise', 'ladies-dance']);
+  });
+  it('puts the carnival on Home until it is over', () => {
+    assert.equal(bannerSlide(sg('2027-01-09T15:59'))?.registerLabel, 'Volunteer');
+    assert.equal(bannerSlide(sg('2027-01-09T16:01')), null);
   });
   it('has no prayer meeting on Saturday evening or Sunday', () => {
     assert.equal(start('online-prayer', '2027-01-02T06:30'), sg('2027-01-04T05:00'));

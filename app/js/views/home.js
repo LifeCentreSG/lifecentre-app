@@ -4,6 +4,7 @@ import {
   h, icon, safeUrl, dateKey, addDays, dayStart, formatDay, formatClock, enableDragScroll,
 } from '../util.js';
 import { siteVenue } from '../sites.js';
+import { bannerSlide } from '../slides.js';
 import { ic, eventHref } from '../ui.js';
 import { loadTasks, loadDailyTicks, itemsFor, progress, EVENT_WINDOW } from '../planner.js';
 import { myBookings } from '../my-bookings.js';
@@ -38,6 +39,19 @@ const PERSON = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 2
 const sampleBadge = (item) => (item.sample ? h('span', { class: 'badge' }, 'Sample') : null);
 
 
+// An announcement slide with its own picture, as the "Coming up" banner. The picture already says the title, so it is the link's name.
+function pictureBanner(ev) {
+  const url = safeUrl(ev.registerUrl);
+  return h('div', { class: 'banner banner-pic' },
+    h('a', { class: 'bp-img', href: eventHref(ev) }, h('img', { src: ev.banner, alt: ev.title, width: '1100', height: '479', draggable: 'false' })),
+    h('div', { class: 'bp-row' },
+      h('div', { class: 'bp-text' },
+        h('h2', { class: 'kicker' }, 'Coming up'),
+        h('p', { class: 'bp-when' }, ev.when),
+        h('p', { class: 'bp-where' }, siteVenue(ev.location, ev.place))),
+      url ? h('a', { class: 'bp-go lg lg-red', href: url, target: '_blank', rel: 'noopener' }, ev.registerLabel || 'Register') : null));
+}
+
 // The pinned event (the conference), shown as the "Coming up" banner.
 function banner(ev) {
   const url = safeUrl(ev.registerUrl);
@@ -48,7 +62,7 @@ function banner(ev) {
     h('h2', {}, h('a', { href: eventHref(ev) }, ev.title)),
     h('p', { class: 'sub' }, `${formatDay(ev.start, { day: 'numeric', month: 'short', year: 'numeric' })} · ${where}`),
     sampleBadge(ev),
-    h('a', { class: 'pill', href: url || eventHref(ev), target: url ? '_blank' : null, rel: url ? 'noopener' : null }, url ? 'Register' : 'Details'));
+    h('a', { class: 'pill lg lg-red', href: url || eventHref(ev), target: url ? '_blank' : null, rel: url ? 'noopener' : null }, url ? 'Register' : 'Details'));
 }
 
 export function render(root) {
@@ -84,7 +98,7 @@ export function render(root) {
   const menu = h('div', { class: 'fab-menu', id: 'fab-menu', hidden: '' },
     h('button', { type: 'button', class: 'fab-item', onclick: () => { setMenu(false); addTask(); } }, icon(TASK), 'Add a task'),
     h('a', { href: '#/booking' }, icon(BOOK), 'Book a space'));
-  const fab = h('button', { type: 'button', class: 'fab', 'aria-label': 'Add', 'aria-expanded': 'false', 'aria-controls': 'fab-menu', onclick: () => setMenu(menu.hidden) }, icon(PLUS));
+  const fab = h('button', { type: 'button', class: 'fab lg', 'aria-label': 'Add', 'aria-expanded': 'false', 'aria-controls': 'fab-menu', onclick: () => setMenu(menu.hidden) }, icon(PLUS));
   const note = h('p', { class: 'note', role: 'status', hidden: '' });
 
   // The avatar opens the profile (its gear has the Account screen). It shows the photo set on this phone, else the first letter
@@ -136,9 +150,9 @@ export function render(root) {
     h('div', { class: 'fab-row' }, menu, fab));
 
   // Under the calendar: the way in for first-time visitors. It opens the newcomer form.
-  const newcomerLink = h('a', { class: 'glass home-new', href: '#/newcomers?from=home' },
+  const newcomerLink = h('a', { class: 'home-new lg lg-red', href: '#/newcomers?from=home' },
     h('span', { class: 'home-new-text' }, 'New to Life Centre?'),
-    h('span', { class: 'home-new-go', 'aria-hidden': 'true' }, ic('right', 20, 2.4)));
+    h('span', { class: 'home-new-go', 'aria-hidden': 'true' }, ic('right', 22, 2.4), ic('right', 22, 2.4), ic('right', 22, 2.4)));
 
   const pinboard = createPinboard();
   const around = createBusSection(); // hidden until the bus Worker says it is switched on
@@ -363,7 +377,8 @@ export function render(root) {
     noteSource('verse', source === 'fallback' ? 'live' : source); // a backup verse is real content, not sample
   });
   data.getPinnedEvent().then(({ value, source }) => {
-    bannerBox.replaceChildren(...(value ? [banner(value)] : []));
+    const slide = value ? null : bannerSlide();
+    bannerBox.replaceChildren(...(value ? [banner(value)] : slide ? [pictureBanner(slide)] : []));
     noteSource('pinned', source);
   });
   data.getEvents({ from: dayStart(addDays(today, -EVENT_WINDOW.before)), to: dayStart(addDays(today, EVENT_WINDOW.after)), key: 'events' }).then(({ value, source }) => {

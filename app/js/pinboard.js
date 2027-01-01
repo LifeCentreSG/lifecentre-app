@@ -41,7 +41,7 @@ export function createPinboard() {
 
   const kinds = h('div', { class: 'pb-kinds glass', id: 'pin-kinds', hidden: '' },
     [['verse', 'Verse', 'verse'], ['photo', 'Picture', 'image'], ['note', 'Note', 'edit']].map(([type, label, pic]) => h('button', { type: 'button', onclick: () => { setKinds(false); openSheet({ type }); } }, ic(pic, 20), label)));
-  const add = h('button', { type: 'button', class: 'pb-add', 'aria-expanded': 'false', 'aria-controls': 'pin-kinds', onclick: () => setKinds(kinds.hidden) }, ic('plus', 16, 2.4), 'Pin');
+  const add = h('button', { type: 'button', class: 'pb-add lg', 'aria-expanded': 'false', 'aria-controls': 'pin-kinds', onclick: () => setKinds(kinds.hidden) }, ic('plus', 16, 2.4), 'Pin');
   const setKinds = (open) => { kinds.hidden = !open; add.setAttribute('aria-expanded', String(open)); };
   const board = h('div', { class: 'pb-board' });
   const el = h('section', { class: 'pinboard', 'aria-labelledby': 'pins-h' },

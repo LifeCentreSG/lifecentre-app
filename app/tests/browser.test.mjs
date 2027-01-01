@@ -2172,6 +2172,20 @@ describe('Watch with posted videos and the publisher', () => {
     await context.close();
   });
 
+  it('goes on with the video on YouTube from the second reached, and pauses it here', async () => {
+    const { page, errors, context } = await watch({ width: 320, height: 568 });
+    assert.match(await text(page, '.wt-onyt'), /^(Watch|Continue) on YouTube$/);
+    await waitText(page, 'Continue on YouTube', '.wt-onyt');
+    await page.evaluate(() => document.querySelector('.wt').addEventListener('click', (e) => { if (e.target.closest('.wt-onyt')) e.preventDefault(); })); // stay here
+    assert.equal(await page.$eval('.wt-onyt', (a) => { const r = a.getBoundingClientRect(); return document.elementFromPoint(r.left + 20, r.top + 20).closest('a') === a && r.height >= 44 && r.bottom < document.querySelector('.tabbar').getBoundingClientRect().top; }), true);
+    await page.click('.wt-onyt');
+    const href = await page.$eval('.wt-onyt', (a) => a.href);
+    assert.match(href, new RegExp(`^https://www\\.youtube\\.com/watch\\?v=${idOf(2)}&t=\\d+s$`));
+    assert.equal((await live(page))[0].paused, true, 'it does not play in two places');
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   it('shows no second play button on a phone, where YouTube draws its own over a paused video', async () => {
     const { page, context } = await watch({ setup: (p) => p.setUserAgent({ userAgent: 'Mozilla/5.0 (Linux; Android 16; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36' }) });
     await page.waitForFunction(() => Number(document.querySelector('.wt-bar').getAttribute('aria-valuenow')) >= 1, { timeout: 8000 });
@@ -5274,6 +5288,39 @@ describe('Home: New Year fireworks', () => {
       const { page, errors, context } = await visit(date, options);
       await new Promise((resolve) => { setTimeout(resolve, 700); });
       assert.equal(await page.$(LAYER), null, `${date} ${JSON.stringify(options)}`);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  });
+});
+
+describe('Home: the glass buttons', () => {
+  it('cover the main buttons only, keep their height, words and action, and fit a small phone', async () => {
+    const { page, errors, context } = await open('#/', { width: 320, height: 640 });
+    for (const [name, size] of [['.fab', 48], ['.home-new', 68], ['.pb-add', 44]]) assert.equal(await page.$eval(`${name}.lg`, (b) => Math.round(b.getBoundingClientRect().height)), size, name);
+    assert.equal(await page.$('.round-btn.lg, .avatar.lg, .today-badge.lg'), null);
+    assert.equal(await page.$eval('.home-new-text', (t) => t.getClientRects().length === 1 && t.getBoundingClientRect().height < 32), true, 'one line');
+    assert.equal((await text(page, '.pb-add')).trim(), 'Pin');
+    await page.click('.fab');
+    assert.equal(await page.$eval('.fab', (b) => b.getAttribute('aria-expanded')), 'true');
+    await checkAccessibility(page, 'Home with the glass buttons');
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+});
+
+describe('Home: the picture banner', () => {
+  it('shows the carnival with a Volunteer button while nothing is pinned, and its page says Volunteer too', async () => {
+    await env.clearFirestore();
+    for (const width of [320, 390]) {
+      const { page, errors, context } = await open('#/', { cards: 'slides', width, setup: (p) => p.evaluateOnNewDocument((start) => { const real = Date.now; const shift = start - real(); Date.now = () => real() + shift; }, Date.parse('2027-01-05T12:00:00+08:00')) });
+      await page.waitForFunction(() => document.querySelector('.banner-pic img')?.naturalWidth > 0);
+      assert.deepEqual(await page.$eval('.bp-go', (a) => [a.textContent, a.href, a.target]), ['Volunteer', 'https://youth-teenchallenge.netlify.app/volunteer', '_blank']);
+      assert.equal(await page.evaluate(() => document.querySelector('#main').scrollWidth - document.querySelector('#main').clientWidth), 0);
+      await checkAccessibility(page, `Home with the picture banner ${width}`);
+      await page.$eval('.bp-img', (a) => a.click());
+      await waitTitle(page, 'Secret Agent Carnival');
+      assert.match(await text(page, '.acts'), /^Volunteer/);
       assert.deepEqual(errors, []);
       await context.close();
     }
